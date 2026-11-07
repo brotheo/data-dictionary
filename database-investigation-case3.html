@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Database Investigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap">
+<style>
+/* Layout: case-file agency, Case 3. Sticky command bar (views + class timer + rank), single reading column of "mission" sections, evidence board accents. */
+:root{
+  --paper:#eef2f7; --card:#ffffff; --ink:#16233a; --muted:#56667e; --line:#d5deea;
+  --accent:#1f5fd1; --accent-soft:#e3ecfc; --mark:#ffd84a; --onmark:#1d1600;
+  --pin:#cf3e36; --pin-soft:#fbe7e5; --ok:#1b7f53; --ok-soft:#e2f4ea;
+  --codebg:#0f1a2b; --codefg:#e2eaf6; --codemute:#7f93b2; --codestr:#9fe0b0; --codekw:#ffcf5c; --codenum:#ffa38f;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --stamp:"Special Elite", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--body)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.08em .35em;border-radius:5px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800}
+h3{font-size:1.2rem;font-weight:600;margin-top:1.6rem}
+p{margin:.5rem 0 1rem;max-width:68ch}
+ul,ol{padding-left:1.3rem;max-width:68ch}li{margin:.25rem 0}
+.hl{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 .1em}
+
+/* command bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-inline:16px}
+.bar-in{max-width:1080px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:9px}
+.brand{font-family:var(--stamp);font-size:.95rem;letter-spacing:.04em;color:var(--pin);white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--paper);padding:4px;border-radius:999px}
+.tabs a{font-weight:700;text-decoration:none;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:.92rem}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--card)}
+.timer{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.timer select{font:600 .85rem var(--body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 6px;max-width:150px}
+.clock{font:600 1.15rem var(--mono);font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:center}
+.clock.done{color:var(--pin);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.ibtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 9px;font:700 .82rem var(--body);cursor:pointer}
+.ibtn:hover{border-color:var(--accent)}
+.rank{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;background:var(--mark);color:var(--onmark);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.rank small{font-family:var(--mono);font-weight:600}
+
+/* layout */
+.wrap{max-width:1080px;margin:auto;padding:28px 16px 70px}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end;padding-block:18px 30px;border-bottom:2px dashed var(--line);margin-bottom:28px}
+.casetag{font-family:var(--stamp);color:var(--muted);font-size:.95rem}
+.hero h1{font-size:clamp(2.3rem,7vw,4.2rem);font-weight:800;letter-spacing:-.02em;margin:.3rem 0 .8rem}
+.hero p{font-size:1.1rem}
+.stamp{display:inline-block;font-family:var(--stamp);color:var(--pin);border:3px solid var(--pin);padding:4px 12px;transform:rotate(-4deg);font-size:1.05rem;letter-spacing:.06em;border-radius:4px;opacity:.85}
+.dossier{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 14px;box-shadow:6px 6px 0 var(--line);position:relative}
+.dossier::before{content:"";position:absolute;top:-9px;left:24px;width:16px;height:16px;border-radius:50%;background:var(--pin);box-shadow:0 2px 0 #0003}
+.dossier dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:.94rem}
+.dossier dt{color:var(--muted);font-family:var(--mono);font-size:.82rem;padding-top:2px}
+.dossier dd{margin:0;font-weight:700}
+
+/* run sheet */
+.runsheet{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.runsheet button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.runsheet button:hover,.runsheet button.on{border-color:var(--accent);background:var(--accent-soft)}
+.runsheet b{font-size:.88rem;line-height:1.2}
+.runsheet span{font:600 .8rem var(--mono);color:var(--muted)}
+.runsheet .bar-fill{height:5px;border-radius:3px;background:var(--accent);margin-top:4px}
+.hint-small{font-size:.86rem;color:var(--muted)}
+
+section.mission{padding-block:34px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;font:700 .78rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eyebrow .num{font-family:var(--stamp);font-size:1rem;letter-spacing:.02em;color:var(--pin);text-transform:none}
+.mins{font-family:var(--mono);letter-spacing:0;text-transform:none;background:var(--paper);border:1px solid var(--line);padding:1px 8px;border-radius:999px}
+.lead{font-size:1.08rem}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.panel h4{margin:0 0 6px;font:700 1rem var(--body)}
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:72ch}
+.note.warn{border-color:var(--pin);background:var(--pin-soft)}
+.note.good{border-color:var(--ok);background:var(--ok-soft)}
+.teacher{font-size:.92rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:14px}
+.teacher b{font-family:var(--stamp);color:var(--ink);font-weight:400}
+
+/* code */
+.code{position:relative;margin:12px 0 18px;min-width:0}
+.code pre{margin:0;overflow-x:auto;background:var(--codebg);color:var(--codefg);padding:18px 18px 16px;border-radius:10px;font:.88rem/1.6 var(--mono);white-space:pre}
+.code pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.code .copy{position:absolute;top:8px;right:8px;border:1px solid #ffffff2e;background:#ffffff14;color:#e2eaf6;border-radius:6px;padding:4px 9px;font:700 .75rem var(--body);cursor:pointer}
+.code .copy:hover{background:#ffffff2a}
+.tk-b{background:var(--mark);color:var(--onmark);border-radius:3px;font-weight:600}
+.ws{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:16px 18px 6px;margin:22px 0;box-shadow:5px 5px 0 var(--line);min-width:0}
+.ws-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.ws-head h3{margin:0}
+.ws-tag{font-family:var(--stamp);color:var(--pin);font-size:.95rem}
+.tk-c{color:var(--codemute);font-style:italic}.tk-s{color:var(--codestr)}.tk-k{color:var(--codekw)}.tk-n{color:var(--codenum)}
+.out{font:.85rem/1.5 var(--mono);background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;white-space:pre;overflow-x:auto;margin:-8px 0 16px}
+.out::before{content:"OUTPUT";display:block;font:700 .66rem var(--body);letter-spacing:.14em;color:var(--muted);margin-bottom:4px}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--paper)}
+tbody tr:last-child td{border-bottom:0}
+tr.fail td{background:var(--pin-soft)}
+td.num,th.num{text-align:right}
+
+/* explorer */
+.explorer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:12px}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.controls select,.controls input{font:600 .95rem var(--body);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--paper);color:var(--ink);min-width:0}
+.livecode{font:.85rem var(--mono);background:var(--codebg);color:var(--codestr);padding:10px 12px;border-radius:8px;overflow-x:auto;white-space:pre;margin-bottom:10px}
+.livecode::before{content:"pandas ▸ ";color:var(--codemute)}
+.count{font-weight:700;font-size:.9rem;margin-bottom:8px}
+
+/* buttons, reveals */
+.btn{font:700 .92rem var(--body);border:0;border-radius:9px;padding:9px 15px;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn.done{background:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+details>summary{cursor:pointer;padding:11px 16px;font-weight:700;list-style:none}
+details>summary::before{content:"▸ ";color:var(--accent)}
+details[open]>summary::before{content:"▾ "}
+details>.inner{padding:0 16px 14px}
+.tier{display:inline-block;font:700 .7rem var(--body);letter-spacing:.12em;padding:3px 8px;border-radius:999px;margin-bottom:6px}
+.t-b{background:#f1dcc6;color:#6d3f12}.t-s{background:#dde3ec;color:#334257}.t-g{background:#ffe9a3;color:#5b4300}
+.xp{font:600 .78rem var(--mono);color:var(--muted)}
+.complete{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+/* predictions */
+.predict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.predict .panel label{display:block;font-weight:700;margin-bottom:8px}
+.predict input,.predict select{width:100%;font:600 1rem var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink)}
+.truth{margin-top:10px;font-size:.93rem;padding:8px 10px;border-radius:8px;background:var(--ok-soft)}
+
+/* quiz + arena cards */
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;min-width:0}
+.q .prompt{font-weight:700;margin-bottom:8px}
+.opts{display:grid;gap:6px}
+.opts label{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--paper)}
+.opts label:hover{border-color:var(--accent)}
+.opts input{margin-top:5px}
+.fb{margin-top:8px;font-size:.93rem;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--pin)}
+.q.solved{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.q.flash{animation:flash 1.4s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 5px var(--mark)}}
+
+/* arena */
+.arena-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;padding-block:10px 26px;border-bottom:2px dashed var(--line)}
+.board{background:var(--codebg);color:var(--codefg);border-radius:12px;padding:16px;min-width:0}
+.board h3{margin:0 0 10px;color:var(--codekw);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body)}
+.team{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff1a}
+.team input{background:transparent;border:0;color:var(--codefg);font:700 .95rem var(--body);min-width:0;width:100%}
+.team .pts{font:600 1.2rem var(--mono);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;color:var(--codekw)}
+.team button{border:1px solid #ffffff30;background:#ffffff12;color:var(--codefg);border-radius:6px;padding:3px 7px;font:700 .78rem var(--body);cursor:pointer}
+.team.lead .pts::after{content:" ★"}
+.round-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.answer-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.answer-in input{font:600 1rem var(--mono);border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--paper);color:var(--ink);width:12rem;max-width:100%}
+.hintline{font-size:.9rem;color:var(--muted);margin-top:6px}
+.dip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+
+footer{padding:28px 16px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+
+@media (max-width:860px){
+  .hero,.arena-hero{grid-template-columns:1fr}
+  .runsheet{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid3,.predict{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .timer{margin-left:0}
+}
+@media (max-width:480px){.runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:16px}}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+.tcard{background:var(--card);border:2px solid var(--ink);border-radius:10px;min-width:150px;overflow:hidden;box-shadow:4px 4px 0 var(--line)}
+.tcard h4{margin:0;padding:6px 12px;background:var(--ink);color:var(--card);font:700 .9rem var(--mono)}
+.tcard ul{list-style:none;margin:0;padding:8px 12px;font:.86rem/1.7 var(--mono)}
+.tcard li{margin:0}
+.tcard small{font:700 .66rem var(--body);letter-spacing:.08em;padding:1px 6px;border-radius:999px;margin-left:4px;background:var(--paper);color:var(--muted)}
+.tcard .pk{font-weight:600}.tcard .pk small{background:var(--mark);color:var(--onmark)}
+.tcard .fk:not(.pk) small{background:var(--accent-soft);color:var(--accent)}
+.link{font:700 .8rem var(--mono);color:var(--accent)}
+.board-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.person{border:1px solid var(--line);border-radius:8px;padding:6px 9px;display:flex;flex-direction:column;background:var(--paper);font-size:.88rem}
+.person span{font-size:.76rem;color:var(--muted)}
+.person.clear{opacity:.6}.person.clear span{color:var(--ok)}
+.person.sus{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 22%,var(--card))}
+.person.lie,.person.caught{border-color:var(--pin);background:var(--pin-soft)}.person.lie span,.person.caught span{color:var(--pin);font-weight:700}
+.person.flag{border-style:dashed}
+.viewer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;min-width:0}
+.vtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.vtabs button{font:700 .86rem var(--mono);border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer}
+.vtabs button[aria-selected="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.viewer .controls[hidden]{display:none}
+.nan{color:var(--pin);font-style:italic}
+.shield{display:flex;gap:10px;align-items:center;background:var(--ok-soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:.95rem}
+.shield input{width:20px;height:20px;accent-color:var(--ok)}
+.timeline{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 6px;overflow-x:auto}
+.tl-axis,.tl-row{display:grid;grid-template-columns:6.5rem minmax(520px,1fr);gap:10px;align-items:center}
+.tl-axis .tl-track{height:22px}
+.tl-row{min-height:40px;border-top:1px solid var(--line)}
+.tl-name{font-weight:700;font-size:.88rem}
+.tl-track{position:relative;height:40px}
+.tick{position:absolute;top:2px;transform:translateX(-50%);font:600 .72rem var(--mono);color:var(--muted)}
+.tl-window{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--mark) 26%,transparent);border-left:2px dashed var(--mark);border-right:2px dashed var(--mark)}
+.tl-bar{all:unset;box-sizing:border-box;position:absolute;top:9px;height:22px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--accent);cursor:pointer;overflow:hidden;font:600 .7rem var(--body);color:var(--ink);display:flex;align-items:center;padding:0 5px;white-space:nowrap}
+.tl-bar span{overflow:hidden;text-overflow:ellipsis}
+.tl-bar.trophy{background:var(--pin);border-color:var(--pin);color:#fff}
+.tl-bar.nobag{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--ink) 22%,transparent) 5px 7px)}
+.tl-bar:focus-visible{outline:3px solid var(--accent)}
+.tl-claim{position:absolute;top:3px;bottom:3px;border:2px dashed var(--ok);border-radius:7px;pointer-events:none}
+.tl-claim span{position:absolute;bottom:-1px;right:4px;white-space:nowrap;font:700 .62rem var(--body);color:var(--ok);background:var(--card);padding:0 3px;line-height:1.2}
+.closed{margin-top:16px;background:var(--card);border:2px solid var(--pin);border-radius:12px;padding:18px}
+.stamp.big{font-size:1.6rem;padding:6px 18px}
+.checkpoint{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.checkpoint.solved{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.answer-in .fb{margin-top:0}
+#runsheet{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:860px){#runsheet{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){#runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}.tl-axis,.tl-row{grid-template-columns:4.6rem minmax(460px,1fr)}}
+
+.objective{background:var(--ink);color:var(--card);border-radius:14px;padding:20px 22px;margin:6px 0 16px}
+.obj-main{font:700 clamp(1.15rem,2.6vw,1.5rem)/1.4 var(--display);margin:0;max-width:none}
+.obj-main mark{background:var(--mark);color:var(--onmark);padding:0 .25em;border-radius:4px}
+.checks{list-style:none;padding-left:0}.checks li{padding-left:1.6rem;position:relative}.checks li::before{content:"☐";position:absolute;left:0;color:var(--accent);font-weight:700}
+.plan{padding-left:1.2rem}.plan b{font-family:var(--mono);display:inline-block;min-width:2ch;color:var(--accent)}
+.dsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.dsitem{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.dsitem p{margin:.3rem 0 0;font-size:.92rem}
+.dsname{font:700 1rem var(--mono)}.dssize{font:600 .8rem var(--mono);color:var(--muted)}
+.dstables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0}
+.dsblock{min-width:0}.dsblock.wide{grid-column:1 / -1}
+.dshead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-family:var(--mono)}
+.dsscroll{max-height:380px;overflow:auto}
+.dsscroll th{position:sticky;top:0;z-index:1}
+td.wrap{white-space:normal;min-width:16rem}
+@media (max-width:860px){.dsgrid,.dstables{grid-template-columns:1fr}}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <span class="brand">DDA · CASE 3</span>
+    <div class="timer" aria-label="Class timer">
+      <select id="stageSel" aria-label="Lesson stage"></select>
+      <span class="clock" id="clock">05:00</span>
+      <button class="ibtn" id="tPlay" type="button">Start</button>
+      <button class="ibtn" id="tPlus" type="button" title="Add one minute">+1</button>
+      <button class="ibtn" id="tReset" type="button">Reset</button>
+    </div>
+    <div class="rank" title="Your XP"><span id="rankName">Rookie</span><small id="xpVal">0 XP</small></div>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="casetag">Data science · Python · pandas · 90 minutes</div>
+    <h1>Database Investigation: The Missing Trophy</h1>
+    <p>On Friday afternoon the school's championship trophy disappeared from the Trophy Room. Every door has a card reader, and the school has given you its database. Use pandas to find out who took it.</p>
+    <span class="stamp">CASE 3 · OPEN</span>
+  </div>
+  <aside class="dossier" aria-label="Lesson at a glance">
+    <dl>
+      <dt>Lesson</dt><dd>90 minutes</dd>
+      <dt>Dataset</dt><dd>3 linked tables: 7 + 26 + 7 rows</dd>
+      <dt>Tool</dt><dd>Google Colab or Jupyter, with pandas</dd>
+      <dt>You hand in</dt><dd>3 worksheets, your accusation, the exit ticket</dd>
+      <dt>Homework</dt><dd><code>case_report()</code> function</dd>
+    </dl>
+  </aside>
+</header>
+
+<!-- OBJECTIVE -->
+<section class="mission" id="objective">
+  <div class="eyebrow"><span class="num">★</span>Lesson objective</div>
+  <div class="objective">
+    <p class="obj-main">Use pandas to <mark>load three linked tables</mark>, <mark>join them with a key</mark>, and use the joined data to <mark>prove whose statement is false</mark>.</p>
+  </div>
+  <div class="grid3">
+    <div class="panel"><h4>You will learn to</h4><ol>
+      <li>load CSV files with <code>pd.read_csv()</code></li>
+      <li>explain <b>primary keys</b> and <b>foreign keys</b></li>
+      <li>join tables with <code>pd.merge()</code>, and choose <code>"left"</code> or <code>"inner"</code></li>
+      <li>filter by time, and calculate minutes with <code>pd.to_datetime()</code></li></ol></div>
+    <div class="panel"><h4>You've succeeded when you can…</h4><ul class="checks">
+      <li>load all 3 tables without a crash</li>
+      <li>find the visit with no card owner</li>
+      <li>narrow 26 visits down to 2 suspects</li>
+      <li>name the person whose statement clashes with the data, and show the row that proves it</li></ul></div>
+    <div class="panel"><h4>Your 90 minutes</h4><ol class="plan">
+      <li><b>10</b> Read the objective and the dataset</li>
+      <li><b>5</b> Load the database</li>
+      <li><b>15</b> Mission 1 · Link the tables</li>
+      <li><b>15</b> Mission 2 · Narrow the suspects</li>
+      <li><b>15</b> Mission 3 · Check the alibis</li>
+      <li><b>5</b> Make the accusation</li>
+      <li><b>20</b> Case files arena</li>
+      <li><b>5</b> Exit ticket</li></ol></div>
+  </div>
+</section>
+
+<!-- DATASET -->
+<section class="mission" id="dataset">
+  <div class="eyebrow"><span class="num">00</span>The dataset <span class="mins">10 min with the objective</span></div>
+  <h2>Hilltop School door-card database</h2>
+  <p class="lead">This is the data you will use for the whole lesson. It has <strong>three tables</strong>, each saved as a CSV file. All people and events are fictional.</p>
+
+  <div class="dsgrid">
+    <div class="dsitem"><span class="dsname">cards.csv</span><span class="dssize">7 rows × 4 columns</span><p>One row per door card: who owns it.</p></div>
+    <div class="dsitem"><span class="dsname">visits.csv</span><span class="dssize">26 rows × 7 columns</span><p>One row per door swipe on Thursday and Friday.</p></div>
+    <div class="dsitem"><span class="dsname">statements.csv</span><span class="dssize">7 rows × 5 columns</span><p>One row per person: where they say they were during the theft.</p></div>
+  </div>
+
+  <h3>How the tables link</h3>
+  <p>Each table has a <strong>primary key (PK)</strong>: a column that is different in every row. The visits table stores a CardID instead of a name. That CardID is a <strong>foreign key (FK)</strong>: it points to one row in the cards table. In pandas, following that pointer is a <code>merge</code>.</p>
+  <div class="keys" aria-label="How the three tables link">
+    <div class="tcard"><h4>cards</h4><ul><li class="pk">CardID <small>PK</small></li><li>Name</li><li>Role</li><li>Year</li></ul></div>
+    <div class="link">CardID ⟵ CardID</div>
+    <div class="tcard"><h4>visits</h4><ul><li class="pk">VisitID <small>PK</small></li><li class="fk">CardID <small>FK</small></li><li>Room · Day</li><li>TimeIn · TimeOut</li><li>Bag_Checked</li></ul></div>
+    <div class="link">CardID ⟶ CardID</div>
+    <div class="tcard"><h4>statements</h4><ul><li class="pk fk">CardID <small>PK + FK</small></li><li>Claimed_Room</li><li>From · To</li><li>Statement</li></ul></div>
+  </div>
+
+  <h3>The three tables</h3>
+  <div class="dstables">
+    <div class="dsblock"><div class="dshead"><b>cards.csv</b><button class="ibtn dscopy" type="button" data-t="cards">Copy CSV</button></div><div class="tbl dsscroll"><table id="ds-cards"></table></div></div>
+    <div class="dsblock"><div class="dshead"><b>statements.csv</b><button class="ibtn dscopy" type="button" data-t="statements">Copy CSV</button></div><div class="tbl dsscroll"><table id="ds-statements"></table></div></div>
+    <div class="dsblock wide"><div class="dshead"><b>visits.csv</b><button class="ibtn dscopy" type="button" data-t="visits">Copy CSV</button></div><div class="tbl dsscroll"><table id="ds-visits"></table></div></div>
+  </div>
+
+  <h3>Data dictionary</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Table</th><th>Field</th><th>pandas type</th><th>Meaning and rules</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="4">cards</td><td><code>CardID</code></td><td>str</td><td><b>Primary key</b>: unique, like <code>"C-311"</code></td></tr>
+      <tr><td><code>Name</code></td><td>str</td><td>Card owner</td></tr>
+      <tr><td><code>Role</code></td><td>str</td><td>Student, Teacher or Staff</td></tr>
+      <tr><td><code>Year</code></td><td>float</td><td>9, 10 or 11; blank for adults</td></tr>
+      <tr><td rowspan="5">visits</td><td><code>VisitID</code></td><td>int</td><td><b>Primary key</b></td></tr>
+      <tr><td><code>CardID</code></td><td>str</td><td><b>Foreign key</b>: should match a CardID in cards</td></tr>
+      <tr><td><code>Room</code> · <code>Day</code></td><td>str</td><td>Day is <code>"Thu"</code> or <code>"Fri"</code></td></tr>
+      <tr><td><code>TimeIn</code> · <code>TimeOut</code></td><td>str</td><td>24-hour <code>"HH:MM"</code> with leading zeros</td></tr>
+      <tr><td><code>Bag_Checked</code></td><td>bool</td><td><code>True</code> if security checked the bag at the door</td></tr>
+      <tr><td rowspan="3">statements</td><td><code>CardID</code></td><td>str</td><td>Primary key here too, and a foreign key to cards</td></tr>
+      <tr><td><code>Claimed_Room</code> · <code>From</code> · <code>To</code></td><td>str</td><td>Where the person says they were, and between which times</td></tr>
+      <tr><td><code>Statement</code></td><td>str</td><td>What they told the head teacher</td></tr>
+    </tbody></table></div>
+
+  <div class="ws" id="step1">
+    <div class="ws-head"><h3>Step 1 · Put the dataset in your notebook</h3><span class="ws-tag">DO THIS FIRST</span></div>
+    <p>Open a new Colab or Jupyter notebook, paste this cell and run it once. It saves the three CSV files into your notebook's folder (the same way you saved roster.txt last week), so there's nothing to download.</p>
+<div class="code"><pre><code># CASE 3 SETUP: run this once to create the three database files
+
+cards_csv = """CardID,Name,Role,Year
+C-101,Ms Clarke,Teacher,
+C-118,Leo,Student,9
+C-204,Ava,Student,10
+C-311,Jordan,Student,11
+C-402,Sam,Student,11
+C-520,Mr Diaz,Staff,
+C-607,Mia,Student,10
+"""
+
+visits_csv = """VisitID,CardID,Room,Day,TimeIn,TimeOut,Bag_Checked
+1,C-101,Office,Fri,08:00,08:45,True
+2,C-204,Music Room,Fri,08:50,09:40,True
+3,C-311,Lab 2,Fri,09:00,10:00,True
+4,C-402,Gym,Fri,10:15,11:00,True
+5,C-118,Trophy Room,Fri,12:10,12:20,True
+6,C-311,Canteen,Fri,12:15,12:45,True
+7,C-204,Library,Fri,13:00,13:50,True
+8,C-101,Trophy Room,Fri,15:00,15:18,True
+9,C-311,Library,Fri,15:02,15:38,False
+10,C-204,Trophy Room,Fri,15:25,15:30,True
+11,C-118,Library,Fri,15:10,16:20,True
+12,C-311,Trophy Room,Fri,15:41,15:52,False
+13,C-204,Music Room,Fri,15:32,16:30,True
+14,C-311,Library,Fri,15:55,16:30,False
+15,C-402,Trophy Room,Fri,15:58,16:05,False
+16,C-402,Gym,Fri,16:07,17:00,True
+17,C-520,Trophy Room,Fri,16:10,16:25,True
+18,C-999,Trophy Room,Thu,15:45,16:00,False
+19,C-520,Office,Fri,16:26,16:40,True
+20,C-101,Lab 2,Fri,15:20,16:30,True
+21,C-118,Gym,Thu,16:00,17:00,True
+22,C-402,Library,Thu,13:00,13:40,True
+23,C-311,Trophy Room,Thu,12:30,12:40,True
+24,C-204,Canteen,Fri,12:00,12:30,True
+25,C-607,Lab 2,Fri,15:20,16:30,True
+26,C-607,Canteen,Fri,12:00,12:35,True
+"""
+
+statements_csv = """CardID,Claimed_Room,From,To,Statement
+C-101,Lab 2,15:20,16:30,I polished the trophy at 15:15 then taught my Lab 2 class.
+C-118,Library,15:10,16:20,Jordan left the library around 15:40 with an empty sports bag.
+C-204,Music Room,15:32,16:30,I dropped the music stand in the Trophy Room at 15:25 then went to band.
+C-311,Library,15:00,16:30,I was in the library all afternoon.
+C-402,Gym,16:07,17:00,I took yearbook photos before 4. The cabinet was already empty.
+C-520,Trophy Room,16:10,16:25,I found the cabinet empty at 16:10 and called the office.
+C-607,Lab 2,15:20,16:30,I was in Ms Clarke's lesson the whole time.
+"""
+
+for filename, text in [("cards.csv", cards_csv), ("visits.csv", visits_csv), ("statements.csv", statements_csv)]:
+    with open(filename, "w") as file:
+        file.write(text)
+
+print("Case files created: cards.csv, visits.csv, statements.csv")</code></pre></div>
+<div class="out">Case files created: cards.csv, visits.csv, statements.csv</div>
+  </div>
+
+  <div class="note warn"><strong>The case facts.</strong> Ms Clarke saw the trophy at <b>15:20</b>. Mr Diaz found the cabinet empty at <b>16:10</b>. So the theft happened between 15:20 and 16:10 on Friday.</div>
+</section>
+
+<h2 style="font-size:1.4rem;margin-top:30px">Class timer stages</h2>
+<p class="hint-small">Tap a stage to load it into the timer at the top.</p>
+<div class="runsheet" id="runsheet"></div>
+
+<div class="panel" style="margin-top:18px"><h4>Case board</h4><div class="board-people" id="board"></div><p class="hint-small" style="margin:8px 0 0">Updates as you pass each mission's checkpoint.</p></div>
+
+<!-- 01 LOAD -->
+<section class="mission" id="open">
+  <div class="eyebrow"><span class="num">01</span>Load the database <span class="mins">5 min</span></div>
+  <h2>Read the three files into DataFrames</h2>
+  <p>You ran Step 1, so the files exist. Now load them. This uses the same <code>try</code>/<code>except</code> from Corrupted Records: a missing file gives a message instead of a crash.</p>
+<div class="code"><pre><code>import pandas as pd
+
+def load_table(filename):
+    try:
+        table = pd.read_csv(filename)
+        print("Loaded", filename, "->", len(table), "rows")
+        return table
+    except FileNotFoundError:
+        print("Missing case file:", filename)
+        return None
+
+cards = load_table("cards.csv")
+visits = load_table("visits.csv")
+statements = load_table("statements.csv")
+fingerprints = load_table("fingerprints.csv")   # this one doesn't exist!</code></pre></div>
+<div class="out">Loaded cards.csv -> 7 rows
+Loaded visits.csv -> 26 rows
+Loaded statements.csv -> 7 rows
+Missing case file: fingerprints.csv</div>
+
+  <h3>Check your understanding</h3>
+  <div id="q-open"></div>
+</section>
+
+<!-- 02 MISSION 1 -->
+<section class="mission" id="m1">
+  <div class="eyebrow"><span class="num">02</span>Mission 1 · Link the tables <span class="mins">15 min</span></div>
+  <h2>Merge visits with cards</h2>
+  <p class="lead"><code>pd.merge()</code> matches rows that share a key and puts their columns side by side, so every swipe gets a name.</p>
+<div class="code"><pre><code>linked = pd.merge(visits, cards, on="CardID", how="left")
+display(linked.head())
+print("Rows:", len(linked))</code></pre></div>
+  <div class="tbl"><table>
+    <thead><tr><th><code>how=</code></th><th>Keeps</th><th>Rows here</th></tr></thead>
+    <tbody>
+      <tr><td><code>"inner"</code></td><td>Only visits whose CardID is found in cards</td><td class="num">25</td></tr>
+      <tr><td><code>"left"</code></td><td>Every visit; if no owner is found, Name, Role and Year are <code>NaN</code></td><td class="num">26</td></tr>
+    </tbody></table></div>
+  <div class="note warn"><strong>One row went missing.</strong> An inner join silently drops a swipe whose card isn't registered. A detective needs that swipe, so use <code>how="left"</code> and then look for the blanks: <code>linked.loc[linked["Name"].isna()]</code>.</div>
+
+  <h3>Database viewer</h3>
+  <p>Look at each table. Try the <b>linked</b> tab with both join types and find the row that disappears.</p>
+  <div class="viewer">
+    <div class="vtabs" role="tablist">
+      <button type="button" role="tab" data-t="cards">cards</button>
+      <button type="button" role="tab" data-t="visits">visits</button>
+      <button type="button" role="tab" data-t="statements">statements</button>
+      <button type="button" role="tab" data-t="linked">linked (merge)</button>
+    </div>
+    <div class="controls" id="vControls">
+      <label for="vHow">how=<select id="vHow"><option value="left">"left"</option><option value="inner">"inner"</option></select></label>
+      <label for="vRoom">Room<select id="vRoom"><option>All</option></select></label>
+      <label for="vDay">Day<select id="vDay"><option>All</option><option>Fri</option><option>Thu</option></select></label>
+      <label for="vName">Name<select id="vName"><option>All</option></select></label>
+      <label for="vBag">Bag_Checked<select id="vBag"><option>All</option><option>True</option><option>False</option></select></label>
+    </div>
+    <div class="livecode" id="vCode">cards</div>
+    <div class="count" id="vCount"></div>
+    <div class="tbl"><table id="vTable"><thead></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="ws" id="ws1">
+    <div class="ws-head"><h3>Worksheet 1 · Load and link</h3><span class="ws-tag">CORE TASK · 7 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 1: LOAD AND LINK THE DATABASE
+# ============================================================
+
+def load_table(filename):
+    try:
+        table = ______________________________
+        print("Loaded", filename, "->", len(table), "rows")
+        return table
+    except ______________________________:
+        print("Missing case file:", filename)
+        return None
+
+cards = load_table("cards.csv")
+visits = load_table(______)
+statements = load_table(______)
+
+# Check the primary keys really are unique (should print 0 twice)
+print(visits["VisitID"].______________________________)
+print(cards["CardID"].______________________________)
+
+# Link every visit to the card owner, keeping visits with no owner
+linked = pd.merge(______, ______, on=______, how=______)
+print("Linked rows:", len(linked))
+
+# Find the visits with no owner
+unknown = linked.loc[______________________________]
+display(unknown[["VisitID", "CardID", "Room", "Day"]])</code></pre></div>
+<div class="out">0
+0
+Linked rows: 26
+    VisitID CardID         Room  Day
+17       18  C-999  Trophy Room  Thu</div>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>pd.read_csv(filename)</code> · <code>FileNotFoundError</code> · <code>"visits.csv"</code> · <code>duplicated().sum()</code> · <code>visits, cards</code> · <code>"CardID"</code> · <code>"left"</code> · <code>linked["Name"].isna()</code></p></div></details>
+    <div class="answer-in checkpoint" id="cp1"><label for="in-cp1" class="hint-small" style="font-weight:700">Checkpoint: which CardID has no owner?</label><input id="in-cp1" autocomplete="off" placeholder="e.g. C-123"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <p class="teacher"><b>Discussion:</b> C-999 swiped into the Trophy Room, which looks suspicious. Does it matter? Check the Day. (It was Thursday, so it's outside the case. Still, the school should find out who has an unregistered card.)</p>
+</section>
+
+<!-- 03 MISSION 2 -->
+<section class="mission" id="m2">
+  <div class="eyebrow"><span class="num">03</span>Mission 2 · Narrow the suspects <span class="mins">15 min</span></div>
+  <h2>Who was in the Trophy Room while the trophy went missing?</h2>
+  <p class="lead">The trophy was there at 15:20 and gone at 16:10. A visit overlaps that window if it <strong>started before 16:10</strong> and <strong>ended after 15:20</strong>.</p>
+  <div class="note"><strong>Comparing times as text works here</strong> because every time is <code>"HH:MM"</code> with leading zeros, so <code>"15:41" &lt; "16:10"</code> is <code>True</code>, just like the clock. Write <code>"9:05"</code> instead of <code>"09:05"</code> and it breaks: <code>"9:05" &gt; "16:10"</code>, because the character 9 comes after 1.</div>
+
+  <h3>Friday afternoon timeline</h3>
+  <p>Each bar is one swipe. Red bars are the Trophy Room. The shaded band is the 15:20–16:10 window. Hover or tap a bar for details.</p>
+  <div class="timeline" id="timeline"></div>
+  <label class="shield" for="tlClaims" style="margin-top:8px"><input type="checkbox" id="tlClaims"> <span>Show each person's <b>statement</b> as an outline (Mission 3)</span></label>
+
+<div class="code"><pre><code>trophy_fri = linked.loc[(linked["Room"] == "Trophy Room") &amp; (linked["Day"] == "Fri")]
+
+in_window = trophy_fri.loc[(trophy_fri["TimeIn"] &lt; "16:10") &amp; (trophy_fri["TimeOut"] &gt; "15:20")]
+display(in_window[["Name", "TimeIn", "TimeOut", "Bag_Checked"]])</code></pre></div>
+<div class="out">     Name TimeIn TimeOut  Bag_Checked
+9     Ava  15:25   15:30         True
+11 Jordan  15:41   15:52        False
+14    Sam  15:58   16:05        False</div>
+
+  <div class="ws" id="ws2">
+    <div class="ws-head"><h3>Worksheet 2 · Narrow the suspects</h3><span class="ws-tag">CORE TASK · 8 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 2: NARROW THE SUSPECTS
+# ============================================================
+
+# 1. Trophy Room visits on Friday
+trophy_fri = linked.loc[(______________________________) &amp; (______________________________)]
+
+# 2. Inside the 15:20-16:10 window
+in_window = trophy_fri.loc[(trophy_fri["TimeIn"] &lt; ______) &amp; (trophy_fri["TimeOut"] &gt; ______)]
+
+# 3. A trophy needs a bag: keep visits where the bag was NOT checked
+suspects = in_window.loc[______________________________]
+display(suspects[["Name", "TimeIn", "TimeOut", "Bag_Checked"]])
+
+# 4. Jordan's whole Friday, earliest first
+jordan = linked.loc[(linked["Name"] == "Jordan") &amp; (linked["Day"] == "Fri")]
+display(jordan.______________________________[["Room", "TimeIn", "TimeOut", "Bag_Checked"]])</code></pre></div>
+<div class="out">      Name TimeIn TimeOut  Bag_Checked
+11  Jordan  15:41   15:52        False
+14     Sam  15:58   16:05        False
+
+           Room TimeIn TimeOut  Bag_Checked
+2         Lab 2  09:00   10:00         True
+5       Canteen  12:15   12:45         True
+8       Library  15:02   15:38        False
+11  Trophy Room  15:41   15:52        False
+13      Library  15:55   16:30        False</div>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>linked["Room"] == "Trophy Room"</code> · <code>linked["Day"] == "Fri"</code> · <code>"16:10"</code> · <code>"15:20"</code> · <code>in_window["Bag_Checked"] == False</code> · <code>sort_values("TimeIn")</code></p></div></details>
+    <div class="answer-in checkpoint" id="cp2"><label for="in-cp2" class="hint-small" style="font-weight:700">Checkpoint: how many suspects are left after step 3?</label><input id="in-cp2" autocomplete="off" placeholder="Number"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <p class="teacher"><b>Discussion:</b> Jordan's swipes go Library → Trophy Room → Library, all with unchecked bags. Is that proof? (Not yet. Sam was in there too. Data narrows the search, but we need to test each person's story.)</p>
+</section>
+
+<!-- 04 MISSION 3 -->
+<section class="mission" id="m3">
+  <div class="eyebrow"><span class="num">04</span>Mission 3 · Check the alibis <span class="mins">15 min</span></div>
+  <h2>Compare what people said with what the cards recorded</h2>
+  <p class="lead">Merge the statements with Friday's visits on CardID. A statement is a lie if the person swiped into a <strong>different room</strong> during the time they say they were in their claimed room.</p>
+<div class="code"><pre><code>friday = linked.loc[linked["Day"] == "Fri"]
+alibi = pd.merge(statements, friday, on="CardID")
+
+overlap = (alibi["TimeIn"] &lt; alibi["To"]) &amp; (alibi["TimeOut"] &gt; alibi["From"])
+wrong_room = alibi["Room"] != alibi["Claimed_Room"]
+
+liars = alibi.loc[overlap &amp; wrong_room]
+display(liars[["Name", "Claimed_Room", "Room", "TimeIn", "TimeOut"]])</code></pre></div>
+  <p>Tick <em>Show each person's statement</em> on the timeline above to see the same check by eye.</p>
+
+  <h3>How long was each visit?</h3>
+  <p>Times stored as text can be compared, but you can't subtract them. <code>pd.to_datetime()</code> turns them into real times, and then subtraction gives a duration.</p>
+<div class="code"><pre><code>start = pd.to_datetime(linked["TimeIn"], format="%H:%M")
+end = pd.to_datetime(linked["TimeOut"], format="%H:%M")
+linked["Minutes"] = ((end - start).dt.total_seconds() / 60).astype(int)
+
+display(linked[["Name", "Room", "TimeIn", "TimeOut", "Minutes"]].head())</code></pre></div>
+
+  <div class="ws" id="ws3">
+    <div class="ws-head"><h3>Worksheet 3 · Check the alibis</h3><span class="ws-tag">CORE TASK · 8 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 3: CHECK THE ALIBIS
+# ============================================================
+
+# 1. Minutes for every visit
+start = pd.to_datetime(linked["TimeIn"], format="%H:%M")
+end = ______________________________
+linked["Minutes"] = ((end - start).dt.total_seconds() / 60).astype(int)
+
+# 2. Link statements to Friday's visits
+friday = linked.loc[linked["Day"] == "Fri"]
+alibi = pd.merge(______, ______, on=______)
+
+# 3. Find visits that overlap the claim but are in a different room
+overlap = (alibi["TimeIn"] &lt; alibi["To"]) &amp; (alibi["TimeOut"] &gt; alibi["From"])
+wrong_room = ______________________________
+liars = alibi.loc[overlap &amp; wrong_room]
+display(liars[["Name", "Claimed_Room", "Room", "TimeIn", "TimeOut"]])
+
+# 4. Total minutes on Friday for each person, most first
+print(friday.groupby("Name")["Minutes"].______().sort_values(ascending=False))</code></pre></div>
+<div class="out">      Name Claimed_Room         Room TimeIn TimeOut
+13  Jordan      Library  Trophy Room  15:41   15:52
+
+Name
+Ava          193
+Jordan       172
+Ms Clarke    133
+Sam          105
+Mia          105
+Leo           80
+Mr Diaz       29
+Name: Minutes, dtype: int64</div>
+    <p class="hint-small">Sam and Mia both have 105, so they may print in either order.</p>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>pd.to_datetime(linked["TimeOut"], format="%H:%M")</code> · <code>statements, friday</code> · <code>"CardID"</code> · <code>alibi["Room"] != alibi["Claimed_Room"]</code> · <code>sum</code></p>
+    <p class="hint-small">Step 1 must run before you make <code>friday</code>, or <code>friday</code> won't have a Minutes column.</p></div></details>
+    <div class="answer-in checkpoint" id="cp3"><label for="in-cp3" class="hint-small" style="font-weight:700">Checkpoint: whose statement clashes with the data?</label><input id="in-cp3" autocomplete="off" placeholder="Name"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+</section>
+
+<!-- 05 ACCUSE -->
+<section class="mission" id="accuse">
+  <div class="eyebrow"><span class="num">05</span>Make the accusation <span class="mins">5 min</span></div>
+  <h2>Name the suspect and the evidence</h2>
+  <p>A good analyst gives a conclusion <em>and</em> the data that supports it.</p>
+  <div class="grid2">
+    <div class="panel"><h4>Who took the trophy?</h4><div class="opts" id="accWho"></div></div>
+    <div class="panel"><h4>What is the strongest evidence?</h4><div class="opts" id="accWhy"></div></div>
+  </div>
+  <div class="row"><button class="btn" id="accBtn" type="button">Close the case · 100 XP</button><span class="fb" id="accFb" aria-live="polite"></span></div>
+  <div id="closed" class="closed" hidden><span class="stamp big">CASE CLOSED</span><p>Visit 12 puts Jordan's card in the Trophy Room from 15:41 to 15:52 with an unchecked bag, inside the window. Jordan's statement claims the Library for the whole afternoon, and Leo's statement independently says Jordan left the Library around 15:40 with an empty sports bag. Sam's and Ava's stories match their swipes.</p><p class="hint-small">One more question for the debrief: the data shows Jordan's <em>card</em> was there. What extra evidence would show it was Jordan holding it?</p></div>
+</section>
+
+<!-- 06 CASE FILES -->
+<section class="mission" id="files">
+  <div class="eyebrow"><span class="num">06</span>Case files arena <span class="mins">20 min</span></div>
+  <h2>Answer the head's questions with code</h2>
+  <p>Use <code>cards</code>, <code>visits</code> and your <code>linked</code> table (with the Minutes column). Opening a hint halves the XP.</p>
+  <div class="grid3" id="arena"></div>
+</section>
+
+<!-- 07 EXIT -->
+<section class="mission" id="exit">
+  <div class="eyebrow"><span class="num">07</span>Exit ticket <span class="mins">5 min</span></div>
+  <h2>Debrief</h2>
+  <form id="quiz"></form>
+  <div class="row"><button class="btn" form="quiz" type="submit">Check answers</button><button class="btn ghost" id="quizReset" type="button">Try again</button><span id="quizScore" class="fb" aria-live="polite"></span></div>
+  <div class="panel" style="margin-top:18px"><h4>Homework · Case report</h4>
+    <p>Write a function <code>case_report(linked, statements, name)</code> that returns a dictionary for one person: number of Friday visits, total Friday minutes, whether they entered the Trophy Room in the window, and whether their statement clashes. Test it on all 7 people with a loop and print one line each.</p>
+    <p class="hint-small" style="margin-bottom:0">Expected for Jordan: <code>{'name': 'Jordan', 'visits': 5, 'minutes': 172, 'in_window': True, 'clash': True}</code></p></div>
+  <div class="row"><button class="btn ghost" id="resetAll" type="button">Reset my XP and answers</button><span id="resetMsg" class="hint-small" aria-live="polite"></span></div>
+</section>
+</div>
+
+<footer>Data Detective Agency · Case 3 · all people and events are fictional</footer>
+
+<script>
+(function(){
+"use strict";
+const KEY="dda-case3-v1";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.xp=S.xp||{};S.hint=S.hint||{};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- data ---------- */
+const CARDS=[["C-101","Ms Clarke","Teacher",null],["C-118","Leo","Student",9],["C-204","Ava","Student",10],["C-311","Jordan","Student",11],["C-402","Sam","Student",11],["C-520","Mr Diaz","Staff",null],["C-607","Mia","Student",10]].map(r=>({CardID:r[0],Name:r[1],Role:r[2],Year:r[3]}));
+const VISITS=[[1,"C-101","Office","Fri","08:00","08:45",true],[2,"C-204","Music Room","Fri","08:50","09:40",true],[3,"C-311","Lab 2","Fri","09:00","10:00",true],[4,"C-402","Gym","Fri","10:15","11:00",true],[5,"C-118","Trophy Room","Fri","12:10","12:20",true],[6,"C-311","Canteen","Fri","12:15","12:45",true],[7,"C-204","Library","Fri","13:00","13:50",true],[8,"C-101","Trophy Room","Fri","15:00","15:18",true],[9,"C-311","Library","Fri","15:02","15:38",false],[10,"C-204","Trophy Room","Fri","15:25","15:30",true],[11,"C-118","Library","Fri","15:10","16:20",true],[12,"C-311","Trophy Room","Fri","15:41","15:52",false],[13,"C-204","Music Room","Fri","15:32","16:30",true],[14,"C-311","Library","Fri","15:55","16:30",false],[15,"C-402","Trophy Room","Fri","15:58","16:05",false],[16,"C-402","Gym","Fri","16:07","17:00",true],[17,"C-520","Trophy Room","Fri","16:10","16:25",true],[18,"C-999","Trophy Room","Thu","15:45","16:00",false],[19,"C-520","Office","Fri","16:26","16:40",true],[20,"C-101","Lab 2","Fri","15:20","16:30",true],[21,"C-118","Gym","Thu","16:00","17:00",true],[22,"C-402","Library","Thu","13:00","13:40",true],[23,"C-311","Trophy Room","Thu","12:30","12:40",true],[24,"C-204","Canteen","Fri","12:00","12:30",true],[25,"C-607","Lab 2","Fri","15:20","16:30",true],[26,"C-607","Canteen","Fri","12:00","12:35",true]].map(r=>({VisitID:r[0],CardID:r[1],Room:r[2],Day:r[3],TimeIn:r[4],TimeOut:r[5],Bag_Checked:r[6]}));
+const STATEMENTS=[["C-101","Lab 2","15:20","16:30","I polished the trophy at 15:15 then taught my Lab 2 class."],["C-118","Library","15:10","16:20","Jordan left the library around 15:40 with an empty sports bag."],["C-204","Music Room","15:32","16:30","I dropped the music stand in the Trophy Room at 15:25 then went to band."],["C-311","Library","15:00","16:30","I was in the library all afternoon."],["C-402","Gym","16:07","17:00","I took yearbook photos before 4. The cabinet was already empty."],["C-520","Trophy Room","16:10","16:25","I found the cabinet empty at 16:10 and called the office."],["C-607","Lab 2","15:20","16:30","I was in Ms Clarke's lesson the whole time."]].map(r=>({CardID:r[0],Claimed_Room:r[1],From:r[2],To:r[3],Statement:r[4]}));
+const byCard={};CARDS.forEach(c=>byCard[c.CardID]=c);
+const pyBool=b=>b?"True":"False";
+
+
+/* ---------- dataset tables ---------- */
+const DS={cards:{rows:CARDS,cols:["CardID","Name","Role","Year"]},visits:{rows:VISITS,cols:["VisitID","CardID","Room","Day","TimeIn","TimeOut","Bag_Checked"]},statements:{rows:STATEMENTS,cols:["CardID","Claimed_Room","From","To","Statement"]}};
+const csvCell=(k,v)=>v===null?"":typeof v==="boolean"?pyBool(v):String(v);
+Object.entries(DS).forEach(([t,{rows,cols}])=>{
+  $("ds-"+t).innerHTML="<thead><tr>"+cols.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+cols.map(c=>"<td"+(c==="Statement"?' class="wrap"':"")+">"+(r[c]===null?'<span class="nan">(blank)</span>':typeof r[c]==="boolean"?pyBool(r[c]):esc(r[c]))+"</td>").join("")+"</tr>").join("")+"</tbody>"});
+document.querySelectorAll(".dscopy").forEach(b=>b.addEventListener("click",async()=>{const{rows,cols}=DS[b.dataset.t];
+  const csv=cols.join(",")+"\n"+rows.map(r=>cols.map(c=>csvCell(c,r[c])).join(",")).join("\n")+"\n";
+  try{await navigator.clipboard.writeText(csv);b.textContent="Copied"}catch(e){const r=document.createRange();r.selectNodeContents($("ds-"+b.dataset.t));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Table selected"}setTimeout(()=>b.textContent="Copy CSV",1600)}));
+/* ---------- XP ---------- */
+const RANKS=[[0,"Rookie"],[200,"Junior Analyst"],[450,"Detective"],[750,"Senior Detective"],[850,"Chief Inspector"]];
+const totalXP=()=>Object.values(S.xp).reduce((a,b)=>a+b,0);
+function award(id,pts){if(S.xp[id])return false;S.xp[id]=pts;save();renderRank();drawBoard();return true}
+function renderRank(){const x=totalXP();let r=RANKS[0][1];RANKS.forEach(([t,n])=>{if(x>=t)r=n});$("rankName").textContent=r;$("xpVal").textContent=x+" XP"}
+
+/* ---------- code ---------- */
+const KW=/^(def|return|if|else|elif|for|in|import|as|None|True|False|and|or|not|print|is|with|open|try|except|while|break|continue)$/;
+function hlPy(src){const re=/(#[^\n]*)|("""[\s\S]*?"""|f?"(?:[^"\\\n]|\\.)*"|f?'(?:[^'\\\n]|\\.)*')|(_{4,})|\b(\d+\.?\d*)\b|\b([A-Za-z_]\w*)\b/g;let o="",l=0,m;
+  while((m=re.exec(src))){o+=esc(src.slice(l,m.index));
+    if(m[1])o+='<span class="tk-c">'+esc(m[1])+"</span>";else if(m[2])o+='<span class="tk-s">'+esc(m[2])+"</span>";else if(m[3])o+='<span class="tk-b">'+m[3]+"</span>";else if(m[4])o+='<span class="tk-n">'+m[4]+"</span>";else o+=KW.test(m[5])?'<span class="tk-k">'+m[5]+"</span>":esc(m[5]);l=re.lastIndex}
+  return o+esc(src.slice(l))}
+document.querySelectorAll(".code").forEach(box=>{const code=box.querySelector("code"),raw=code.textContent;code.innerHTML=hlPy(raw);
+  const b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";
+  b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(raw);b.textContent="Copied"}catch(e){const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected, press Ctrl+C"}setTimeout(()=>b.textContent="Copy",1600)});box.appendChild(b)});
+
+/* ---------- timer ---------- */
+const STAGES=[["Objective & dataset",10,"objective"],["Load the database",5,"open"],["Mission 1 · Link",15,"m1"],["Mission 2 · Narrow",15,"m2"],["Mission 3 · Alibis",15,"m3"],["Accuse",5,"accuse"],["Case files",20,"files"],["Exit ticket",5,"exit"]];
+let stage=0,left=STAGES[0][1]*60,tick=null;const sel=$("stageSel");
+STAGES.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s[0]+" · "+s[1]+"m";sel.appendChild(o)});
+const fmt=t=>(t<0?"-":"")+String(Math.floor(Math.abs(t)/60)).padStart(2,"0")+":"+String(Math.abs(t)%60).padStart(2,"0");
+function drawClock(){$("clock").textContent=fmt(left);$("clock").classList.toggle("done",left<=0);document.querySelectorAll(".runsheet button").forEach(b=>b.classList.toggle("on",+b.dataset.i===stage))}
+function stop(){clearInterval(tick);tick=null;$("tPlay").textContent="Start"}
+function setStage(i){stop();stage=i;sel.value=i;left=STAGES[i][1]*60;drawClock()}
+$("tPlay").addEventListener("click",()=>{if(tick){stop();return}$("tPlay").textContent="Pause";tick=setInterval(()=>{left--;drawClock()},1000)});
+$("tPlus").addEventListener("click",()=>{left+=60;drawClock()});
+$("tReset").addEventListener("click",()=>setStage(stage));
+sel.addEventListener("change",()=>setStage(+sel.value));
+STAGES.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.dataset.i=i;b.innerHTML="<b>"+s[0]+"</b><span>"+s[1]+" min</span><div class=\"bar-fill\" style=\"width:"+Math.round(s[1]/20*100)+"%\"></div>";b.addEventListener("click",()=>{setStage(i);$(s[2]).scrollIntoView()});$("runsheet").appendChild(b)});
+drawClock();
+
+/* ---------- case board ---------- */
+const PEOPLE=["Ms Clarke","Leo","Ava","Jordan","Sam","Mr Diaz","Mia"];
+function status(n){
+  if(S.xp.accuse)return n==="Jordan"?["caught","Caught"]:["clear","Cleared"];
+  if(S.xp.cp3)return n==="Jordan"?["lie","Story clashes"]:["clear","Cleared"];
+  if(S.xp.cp2){if(n==="Jordan"||n==="Sam")return["sus","Suspect"];if(n==="Ava")return["clear","Bag checked"];return["clear","Not in window"]}
+  return["unk","Unknown"]}
+function drawBoard(){$("board").innerHTML=PEOPLE.map(n=>{const[c,t]=status(n);return'<div class="person '+c+'"><b>'+n+"</b><span>"+t+"</span></div>"}).join("")+(S.xp.cp1?'<div class="person flag"><b>C-999</b><span>Unregistered · Thu only</span></div>':"")}
+
+/* ---------- viewer ---------- */
+const rooms=[...new Set(VISITS.map(v=>v.Room))].sort();rooms.forEach(r=>$("vRoom").insertAdjacentHTML("beforeend","<option>"+r+"</option>"));
+PEOPLE.forEach(n=>$("vName").insertAdjacentHTML("beforeend","<option>"+n+"</option>"));
+let vt="cards";
+function fmtCell(k,v){if(v===null||v===undefined)return'<span class="nan">NaN</span>';if(typeof v==="boolean")return pyBool(v);if(k==="Year")return Number(v).toFixed(1);return esc(v)}
+function drawViewer(){
+  document.querySelectorAll(".vtabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===vt));
+  const isL=vt==="linked";$("vControls").hidden=!isL;
+  let rows,cols,code;
+  if(vt==="cards"){rows=CARDS;cols=["CardID","Name","Role","Year"];code="display(cards)"}
+  else if(vt==="visits"){rows=VISITS;cols=["VisitID","CardID","Room","Day","TimeIn","TimeOut","Bag_Checked"];code="display(visits)"}
+  else if(vt==="statements"){rows=STATEMENTS;cols=["CardID","Claimed_Room","From","To","Statement"];code="display(statements)"}
+  else{const how=$("vHow").value;
+    rows=VISITS.map(v=>{const c=byCard[v.CardID];return c?{...v,Name:c.Name,Role:c.Role,Year:c.Year}:(how==="left"?{...v,Name:null,Role:null,Year:null,_orphan:true}:null)}).filter(Boolean);
+    const room=$("vRoom").value,day=$("vDay").value,name=$("vName").value,bag=$("vBag").value,cond=[];
+    if(room!=="All"){rows=rows.filter(r=>r.Room===room);cond.push('(linked["Room"] == "'+room+'")')}
+    if(day!=="All"){rows=rows.filter(r=>r.Day===day);cond.push('(linked["Day"] == "'+day+'")')}
+    if(name!=="All"){rows=rows.filter(r=>r.Name===name);cond.push('(linked["Name"] == "'+name+'")')}
+    if(bag!=="All"){rows=rows.filter(r=>pyBool(r.Bag_Checked)===bag);cond.push('(linked["Bag_Checked"] == '+bag+')')}
+    cols=["VisitID","CardID","Name","Room","Day","TimeIn","TimeOut","Bag_Checked","Year"];
+    code='linked = pd.merge(visits, cards, on="CardID", how="'+how+'")'+(cond.length?"\nlinked.loc["+(cond.length===1?cond[0].slice(1,-1):cond.join(" & "))+"]":"")}
+  $("vCode").textContent=code;
+  $("vCount").textContent=rows.length+" rows"+(isL&&$("vHow").value==="inner"?" · the inner join dropped the C-999 visit":"");
+  $("vTable").tHead.innerHTML="<tr>"+cols.map(c=>"<th>"+c+"</th>").join("")+"</tr>";
+  $("vTable").tBodies[0].innerHTML=rows.map(r=>'<tr class="'+(r._orphan?"fail":"")+'">'+cols.map(c=>"<td>"+fmtCell(c,r[c])+"</td>").join("")+"</tr>").join("")||'<tr><td colspan="9">No rows match.</td></tr>';
+}
+document.querySelectorAll(".vtabs button").forEach(b=>b.addEventListener("click",()=>{vt=b.dataset.t;drawViewer()}));
+["vHow","vRoom","vDay","vName","vBag"].forEach(id=>$(id).addEventListener("change",drawViewer));
+drawViewer();
+
+/* ---------- timeline ---------- */
+const T0=14*60+50,T1=17*60+5,mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m},pct=t=>((Math.max(T0,Math.min(T1,t))-T0)/(T1-T0)*100);
+function drawTimeline(){
+  const claims=$("tlClaims").checked;let h='<div class="tl-axis"><span></span><div class="tl-track">';
+  for(let t=15*60;t<=17*60;t+=30)h+='<span class="tick" style="left:'+pct(t)+'%">'+String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")+"</span>";
+  h+="</div></div>";
+  PEOPLE.forEach(n=>{const c=CARDS.find(x=>x.Name===n);
+    h+='<div class="tl-row"><span class="tl-name">'+n+'</span><div class="tl-track"><div class="tl-window" style="left:'+pct(15*60+20)+"%;width:"+(pct(16*60+10)-pct(15*60+20))+'%"></div>';
+    VISITS.filter(v=>v.CardID===c.CardID&&v.Day==="Fri"&&mins(v.TimeOut)>T0).forEach(v=>{const a=pct(mins(v.TimeIn)),b=pct(mins(v.TimeOut));
+      h+='<button type="button" class="tl-bar'+(v.Room==="Trophy Room"?" trophy":"")+(v.Bag_Checked?"":" nobag")+'" style="left:'+a+"%;width:"+Math.max(b-a,1.2)+'%" title="Visit '+v.VisitID+": "+v.Room+" "+v.TimeIn+"–"+v.TimeOut+" · Bag_Checked "+pyBool(v.Bag_Checked)+'"><span>'+esc(v.Room)+"</span></button>"});
+    if(claims){const s=STATEMENTS.find(x=>x.CardID===c.CardID);const a=pct(mins(s.From)),b=pct(mins(s.To));h+='<div class="tl-claim" style="left:'+a+"%;width:"+(b-a)+'%" title="Says: '+esc(s.Claimed_Room)+" "+s.From+"–"+s.To+'"><span>says '+esc(s.Claimed_Room)+"</span></div>"}
+    h+="</div></div>"});
+  $("timeline").innerHTML=h;
+  $("timeline").querySelectorAll(".tl-bar").forEach(b=>b.addEventListener("click",()=>{$("tlInfo")&&($("tlInfo").textContent=b.title)}));
+}
+$("timeline").insertAdjacentHTML("afterend",'<p class="hint-small" id="tlInfo" aria-live="polite">Striped bars = bag not checked.</p>');
+$("tlClaims").addEventListener("change",drawTimeline);
+drawTimeline();
+
+/* ---------- checkpoints ---------- */
+function typed(box,id,ans,pts,ok,extra){const inp=box.querySelector("input"),fb=box.querySelector(".fb");
+  const check=()=>{const v=inp.value.trim().toLowerCase().replace(/\s+/g," ");if(!v){fb.className="fb no";fb.textContent="Type an answer first.";return}
+    const good=typeof ans==="number"?Math.abs(parseFloat(v)-ans)<0.011:ans.includes(v);
+    const p=S.hint[id]?Math.ceil(pts/2):pts;
+    if(good){fb.className="fb ok";fb.textContent=ok;box.classList.add("solved");award(id,p)}else{fb.className="fb no";fb.textContent=(extra&&extra(v))||"Not yet. Rerun your code and read the output carefully."}};
+  box.querySelector("button").addEventListener("click",check);inp.addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+  if(S.xp[id]){box.classList.add("solved");inp.value=typeof ans==="number"?ans:ans[0];fb.className="fb ok";fb.textContent="Solved."}}
+typed($("cp1"),"cp1",["c-999","c999"],60,"Correct: C-999 isn't in the cards table. Visit 18 was on Thursday, though.",v=>v==="18"?"18 is the VisitID. Which CardID made that visit?":null);
+typed($("cp2"),"cp2",2,60,"Correct: Jordan and Sam. Ava was in the window but her bag was checked.",v=>v==="3"?"3 means you stopped at the time window. Now keep only Bag_Checked == False.":v==="6"?"6 is every Friday Trophy Room visit. Add the time window.":null);
+typed($("cp3"),"cp3",["jordan"],80,"Correct: Jordan said Library, but the card was in the Trophy Room from 15:41 to 15:52.",v=>v==="sam"?"Sam's claim starts at 16:07, after his Trophy Room visit ended. His story matches.":null);
+document.querySelectorAll(".hint-gate").forEach(d=>d.addEventListener("toggle",()=>{const cp=d.parentElement.querySelector(".checkpoint");if(d.open&&cp&&!S.xp[cp.id]){S.hint[cp.id]=1;save()}}));
+
+/* ---------- MC ---------- */
+function mcCard(q,pts){const d=document.createElement("div");d.className="q";d.id=q.id;
+  d.innerHTML='<div class="prompt">'+q.prompt+'</div><div class="opts">'+q.opts.map((o,i)=>'<label><input type="radio" name="'+q.id+'" value="'+i+'"><span>'+o+"</span></label>").join("")+'</div><div class="row" style="margin-bottom:0"><button class="btn ghost" type="button">Lock in · '+pts+' XP</button><span class="fb" aria-live="polite"></span></div>';
+  const fb=d.querySelector(".fb");
+  d.querySelector("button").addEventListener("click",()=>{const c=d.querySelector("input:checked");if(!c){fb.className="fb no";fb.textContent="Choose an answer first.";return}
+    if(+c.value===q.a){fb.className="fb ok";fb.innerHTML="Correct. "+q.why;d.classList.add("solved");award(q.id,pts)}else{fb.className="fb no";fb.innerHTML="Not this one. "+(q.miss||"Try again.")}});
+  if(S.xp[q.id]){d.classList.add("solved");d.querySelector('input[value="'+q.a+'"]').checked=true;fb.className="fb ok";fb.innerHTML="Solved. "+q.why}
+  return d}
+[
+ {id:"o1",prompt:"Which field is the primary key of the <b>visits</b> table?",opts:["CardID","VisitID","Room","TimeIn"],a:1,why:"Every visit has its own VisitID. CardID repeats: Jordan's card appears 6 times."},
+ {id:"o2",prompt:"In the visits table, CardID is a…",opts:["primary key","foreign key: it points to a record in cards","calculated field","Boolean field"],a:1,why:"It links each visit to the card owner's record."},
+ {id:"o3",prompt:"<code>cards[\"Year\"]</code> prints <code>9.0, 10.0, NaN…</code>. Why decimals?",opts:["The CSV has decimals","Blank cells become NaN, which is a float, so the whole column becomes float","pandas always uses floats","read_csv is broken"],a:1,why:"Ms Clarke and Mr Diaz have no year. One NaN turns an integer column into float64."},
+ {id:"o4",prompt:"What happens if you run <code>pd.read_csv(\"fingerprints.csv\")</code> without try/except?",opts:["It returns an empty DataFrame","FileNotFoundError, and the program stops","It creates the file","It loads cards.csv instead"],a:1,why:"Same error as last week. load_table() catches it."}
+].forEach(q=>$("q-open").appendChild(mcCard(q,20)));
+
+/* ---------- accuse ---------- */
+const WHO=["Ava","Jordan","Sam","Mr Diaz"],WHY=["Jordan spent 172 minutes in school on Friday","Visit 12: Trophy Room 15:41–15:52, bag unchecked, while the statement claims the Library, backed up by Leo","Jordan swiped into the Trophy Room on Thursday","Jordan is in Year 11"];
+$("accWho").innerHTML=WHO.map((w,i)=>'<label><input type="radio" name="accWho" value="'+i+'"><span>'+w+"</span></label>").join("");
+$("accWhy").innerHTML=WHY.map((w,i)=>'<label><input type="radio" name="accWhy" value="'+i+'"><span>'+w+"</span></label>").join("");
+function showClosed(){$("closed").hidden=false;$("accFb").className="fb ok";$("accFb").textContent="Case closed!"}
+$("accBtn").addEventListener("click",()=>{const w=document.querySelector('input[name="accWho"]:checked'),y=document.querySelector('input[name="accWhy"]:checked'),fb=$("accFb");
+  if(!w||!y){fb.className="fb no";fb.textContent="Choose a suspect and the evidence.";return}
+  if(+w.value!==1){fb.className="fb no";fb.textContent=WHO[+w.value]+"'s swipes match their statement. Check Mission 3 again.";return}
+  if(+y.value!==1){fb.className="fb no";fb.textContent="Right person, weak evidence. A long day, a Thursday visit or a year group proves nothing about Friday afternoon.";return}
+  award("accuse",100);showClosed()});
+if(S.xp.accuse){showClosed();document.querySelector('input[name="accWho"][value="1"]').checked=true;document.querySelector('input[name="accWhy"][value="1"]').checked=true}
+
+/* ---------- arena ---------- */
+const TIER={b:["BRONZE","t-b"],s:["SILVER","t-s"],g:["GOLD","t-g"]};
+const AR=[
+ {id:"f1",t:"b",pts:30,q:"How many rows are in <code>visits</code>?",a:26,hint:'len(visits)'},
+ {id:"f2",t:"b",pts:30,q:"How many card owners are students?",a:5,hint:'(cards["Role"] == "Student").sum()'},
+ {id:"f3",t:"b",pts:30,q:"How many visits happened on Thursday?",a:4,hint:'(visits["Day"] == "Thu").sum()'},
+ {id:"f4",t:"s",pts:50,q:"How many rows does an <em>inner</em> merge of visits and cards give?",a:25,hint:'len(pd.merge(visits, cards, on="CardID", how="inner"))'},
+ {id:"f5",t:"s",pts:50,q:"Which room had the most visits on Friday?",a:["trophy room"],hint:'friday["Room"].value_counts()'},
+ {id:"f6",t:"s",pts:50,q:"How many Friday visits were made by Year 11 students?",a:8,hint:'(friday["Year"] == 11).sum()'},
+ {id:"f7",t:"g",pts:80,q:"Who spent the most minutes in rooms on Friday?",a:["ava"],hint:'friday.groupby("Name")["Minutes"].sum().sort_values(ascending=False)'},
+ {id:"f8",t:"g",pts:80,q:"What is the average length (minutes) of a Friday Trophy Room visit?",a:11,hint:'friday.loc[friday["Room"] == "Trophy Room", "Minutes"].mean()'},
+ {id:"f9",t:"g",pts:80,q:"Total Friday minutes for all Year 10 students?",a:298,hint:'friday.loc[friday["Year"] == 10, "Minutes"].sum()'}
+];
+AR.forEach(c=>{const d=document.createElement("div");d.className="q";d.id=c.id;
+  d.innerHTML='<span class="tier '+TIER[c.t][1]+'">'+TIER[c.t][0]+' · <span class="ptsl"></span> XP</span><div class="prompt">'+c.q+'</div><div class="answer-in"><label for="in-'+c.id+'" style="position:absolute;left:-9999px">Answer</label><input id="in-'+c.id+'" autocomplete="off" placeholder="Answer"><button class="btn ghost" type="button">Check</button></div><div class="fb" aria-live="polite"></div><details style="margin:8px 0 0;border:0;background:none"><summary style="padding:4px 0;font-size:.88rem">Hint (halves XP)</summary><div class="hintline"><code>'+esc(c.hint)+"</code></div></details>";
+  $("arena").appendChild(d);const pl=d.querySelector(".ptsl");const upd=()=>pl.textContent=S.hint[c.id]?Math.ceil(c.pts/2):c.pts;upd();
+  d.querySelector("details").addEventListener("toggle",e=>{if(e.target.open&&!S.xp[c.id]){S.hint[c.id]=1;save();upd()}});
+  typed(d,c.id,c.a,c.pts,"Correct!",c.id==="f4"?(v=>v==="26"?"26 is the left join. Inner drops visits with no matching card.":null):c.id==="f7"?(v=>v==="jordan"?"Jordan made the most suspicious visits, but check the minutes again.":null):null)});
+
+/* ---------- exit ---------- */
+const QZ=[
+ {id:"x1",prompt:"A primary key must be…",opts:["a number","unique for every record","the first column"],a:1,why:"Unique, so each record can be identified."},
+ {id:"x2",prompt:"Which merge keeps every visit, even if its card isn't registered?",opts:['how="inner"','how="left" (visits on the left)','Neither'],a:1,why:"Left keeps all rows of the left table and fills missing columns with NaN."},
+ {id:"x3",prompt:"Why can <code>\"15:41\" &lt; \"16:10\"</code> be compared as text?",opts:["Python converts it to a time","Every time is HH:MM with leading zeros, so text order matches clock order","It can't"],a:1,why:'"9:05" without a leading zero would break it.'},
+ {id:"x4",prompt:"Why use <code>pd.to_datetime()</code> before working out minutes?",opts:["You can't subtract strings","It makes the table smaller","It sorts the data"],a:0,why:"Real time values can be subtracted to give a duration."},
+ {id:"x5",prompt:"The data shows Jordan's card in the Trophy Room. What can't it prove on its own?",opts:["That the card was used","That Jordan was the person holding it","What time it was used"],a:1,why:"Data records the card. Witnesses or cameras link it to a person."}
+];
+const quiz=$("quiz");
+QZ.forEach((q,i)=>{const d=document.createElement("div");d.className="q";d.innerHTML='<div class="prompt">'+(i+1)+". "+q.prompt+'</div><div class="opts">'+q.opts.map((o,j)=>'<label><input type="radio" name="'+q.id+'" value="'+j+'"><span>'+o+"</span></label>").join("")+'</div><div class="fb"></div>';quiz.appendChild(d)});
+quiz.addEventListener("submit",e=>{e.preventDefault();let sc=0;QZ.forEach((q,i)=>{const c=quiz.querySelector('input[name="'+q.id+'"]:checked'),fb=quiz.children[i].querySelector(".fb");
+  if(!c){fb.className="fb no";fb.textContent="Not answered.";return}
+  if(+c.value===q.a){sc++;fb.className="fb ok";fb.innerHTML="✓ "+q.why;award(q.id,10)}else{fb.className="fb no";fb.innerHTML="✗ "+q.why}});
+  $("quizScore").textContent=sc+"/5 correct"+(sc===5?". Debrief complete!":"")});
+$("quizReset").addEventListener("click",()=>{quiz.reset();quiz.querySelectorAll(".fb").forEach(f=>{f.textContent="";f.className="fb"});$("quizScore").textContent=""});
+
+let armed=false;
+$("resetAll").addEventListener("click",()=>{if(!armed){armed=true;$("resetMsg").textContent="Click again to wipe your XP and answers on this device.";setTimeout(()=>{armed=false;$("resetMsg").textContent=""},3000);return}S={xp:{},hint:{}};save();location.reload()});
+
+renderRank();drawBoard();
+})();
+</script>
+
+</body>
+</html>

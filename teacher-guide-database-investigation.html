@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case 3 · Teacher Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap">
+<style>
+/* Layout: case-file agency. Sticky command bar (views + class timer + rank), single reading column of "mission" sections, evidence board accents. */
+:root{
+  --paper:#eef2f7; --card:#ffffff; --ink:#16233a; --muted:#56667e; --line:#d5deea;
+  --accent:#1f5fd1; --accent-soft:#e3ecfc; --mark:#ffd84a; --onmark:#1d1600;
+  --pin:#cf3e36; --pin-soft:#fbe7e5; --ok:#1b7f53; --ok-soft:#e2f4ea;
+  --codebg:#0f1a2b; --codefg:#e2eaf6; --codemute:#7f93b2; --codestr:#9fe0b0; --codekw:#ffcf5c; --codenum:#ffa38f;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --stamp:"Special Elite", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--body)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.08em .35em;border-radius:5px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800}
+h3{font-size:1.2rem;font-weight:600;margin-top:1.6rem}
+p{margin:.5rem 0 1rem;max-width:68ch}
+ul,ol{padding-left:1.3rem;max-width:68ch}li{margin:.25rem 0}
+.hl{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 .1em}
+
+/* command bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-inline:16px}
+.bar-in{max-width:1080px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:9px}
+.brand{font-family:var(--stamp);font-size:.95rem;letter-spacing:.04em;color:var(--pin);white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--paper);padding:4px;border-radius:999px}
+.tabs a{font-weight:700;text-decoration:none;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:.92rem}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--card)}
+.timer{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.timer select{font:600 .85rem var(--body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 6px;max-width:150px}
+.clock{font:600 1.15rem var(--mono);font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:center}
+.clock.done{color:var(--pin);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.ibtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 9px;font:700 .82rem var(--body);cursor:pointer}
+.ibtn:hover{border-color:var(--accent)}
+.rank{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;background:var(--mark);color:var(--onmark);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.rank small{font-family:var(--mono);font-weight:600}
+
+/* layout */
+.wrap{max-width:1080px;margin:auto;padding:28px 16px 70px}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end;padding-block:18px 30px;border-bottom:2px dashed var(--line);margin-bottom:28px}
+.casetag{font-family:var(--stamp);color:var(--muted);font-size:.95rem}
+.hero h1{font-size:clamp(2.3rem,7vw,4.2rem);font-weight:800;letter-spacing:-.02em;margin:.3rem 0 .8rem}
+.hero p{font-size:1.1rem}
+.stamp{display:inline-block;font-family:var(--stamp);color:var(--pin);border:3px solid var(--pin);padding:4px 12px;transform:rotate(-4deg);font-size:1.05rem;letter-spacing:.06em;border-radius:4px;opacity:.85}
+.dossier{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 14px;box-shadow:6px 6px 0 var(--line);position:relative}
+.dossier::before{content:"";position:absolute;top:-9px;left:24px;width:16px;height:16px;border-radius:50%;background:var(--pin);box-shadow:0 2px 0 #0003}
+.dossier dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:.94rem}
+.dossier dt{color:var(--muted);font-family:var(--mono);font-size:.82rem;padding-top:2px}
+.dossier dd{margin:0;font-weight:700}
+
+/* run sheet */
+.runsheet{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.runsheet button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.runsheet button:hover,.runsheet button.on{border-color:var(--accent);background:var(--accent-soft)}
+.runsheet b{font-size:.88rem;line-height:1.2}
+.runsheet span{font:600 .8rem var(--mono);color:var(--muted)}
+.runsheet .bar-fill{height:5px;border-radius:3px;background:var(--accent);margin-top:4px}
+.hint-small{font-size:.86rem;color:var(--muted)}
+
+section.mission{padding-block:34px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;font:700 .78rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eyebrow .num{font-family:var(--stamp);font-size:1rem;letter-spacing:.02em;color:var(--pin);text-transform:none}
+.mins{font-family:var(--mono);letter-spacing:0;text-transform:none;background:var(--paper);border:1px solid var(--line);padding:1px 8px;border-radius:999px}
+.lead{font-size:1.08rem}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.panel h4{margin:0 0 6px;font:700 1rem var(--body)}
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:72ch}
+.note.warn{border-color:var(--pin);background:var(--pin-soft)}
+.note.good{border-color:var(--ok);background:var(--ok-soft)}
+.teacher{font-size:.92rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:14px}
+.teacher b{font-family:var(--stamp);color:var(--ink);font-weight:400}
+
+/* code */
+.code{position:relative;margin:12px 0 18px;min-width:0}
+.code pre{margin:0;overflow-x:auto;background:var(--codebg);color:var(--codefg);padding:18px 18px 16px;border-radius:10px;font:.88rem/1.6 var(--mono);white-space:pre}
+.code pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.code .copy{position:absolute;top:8px;right:8px;border:1px solid #ffffff2e;background:#ffffff14;color:#e2eaf6;border-radius:6px;padding:4px 9px;font:700 .75rem var(--body);cursor:pointer}
+.code .copy:hover{background:#ffffff2a}
+.tk-b{background:var(--mark);color:var(--onmark);border-radius:3px;font-weight:600}
+.ws{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:16px 18px 6px;margin:22px 0;box-shadow:5px 5px 0 var(--line);min-width:0}
+.ws-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.ws-head h3{margin:0}
+.ws-tag{font-family:var(--stamp);color:var(--pin);font-size:.95rem}
+.tk-c{color:var(--codemute);font-style:italic}.tk-s{color:var(--codestr)}.tk-k{color:var(--codekw)}.tk-n{color:var(--codenum)}
+.out{font:.85rem/1.5 var(--mono);background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;white-space:pre;overflow-x:auto;margin:-8px 0 16px}
+.out::before{content:"OUTPUT";display:block;font:700 .66rem var(--body);letter-spacing:.14em;color:var(--muted);margin-bottom:4px}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--paper)}
+tbody tr:last-child td{border-bottom:0}
+tr.fail td{background:var(--pin-soft)}
+td.num,th.num{text-align:right}
+
+/* explorer */
+.explorer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:12px}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.controls select,.controls input{font:600 .95rem var(--body);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--paper);color:var(--ink);min-width:0}
+.livecode{font:.85rem var(--mono);background:var(--codebg);color:var(--codestr);padding:10px 12px;border-radius:8px;overflow-x:auto;white-space:pre;margin-bottom:10px}
+.livecode::before{content:"pandas ▸ ";color:var(--codemute)}
+.count{font-weight:700;font-size:.9rem;margin-bottom:8px}
+
+/* buttons, reveals */
+.btn{font:700 .92rem var(--body);border:0;border-radius:9px;padding:9px 15px;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn.done{background:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+details>summary{cursor:pointer;padding:11px 16px;font-weight:700;list-style:none}
+details>summary::before{content:"▸ ";color:var(--accent)}
+details[open]>summary::before{content:"▾ "}
+details>.inner{padding:0 16px 14px}
+.tier{display:inline-block;font:700 .7rem var(--body);letter-spacing:.12em;padding:3px 8px;border-radius:999px;margin-bottom:6px}
+.t-b{background:#f1dcc6;color:#6d3f12}.t-s{background:#dde3ec;color:#334257}.t-g{background:#ffe9a3;color:#5b4300}
+.xp{font:600 .78rem var(--mono);color:var(--muted)}
+.complete{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+/* predictions */
+.predict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.predict .panel label{display:block;font-weight:700;margin-bottom:8px}
+.predict input,.predict select{width:100%;font:600 1rem var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink)}
+.truth{margin-top:10px;font-size:.93rem;padding:8px 10px;border-radius:8px;background:var(--ok-soft)}
+
+/* quiz + arena cards */
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;min-width:0}
+.q .prompt{font-weight:700;margin-bottom:8px}
+.opts{display:grid;gap:6px}
+.opts label{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--paper)}
+.opts label:hover{border-color:var(--accent)}
+.opts input{margin-top:5px}
+.fb{margin-top:8px;font-size:.93rem;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--pin)}
+.q.solved{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.q.flash{animation:flash 1.4s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 5px var(--mark)}}
+
+/* arena */
+.arena-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;padding-block:10px 26px;border-bottom:2px dashed var(--line)}
+.board{background:var(--codebg);color:var(--codefg);border-radius:12px;padding:16px;min-width:0}
+.board h3{margin:0 0 10px;color:var(--codekw);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body)}
+.team{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff1a}
+.team input{background:transparent;border:0;color:var(--codefg);font:700 .95rem var(--body);min-width:0;width:100%}
+.team .pts{font:600 1.2rem var(--mono);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;color:var(--codekw)}
+.team button{border:1px solid #ffffff30;background:#ffffff12;color:var(--codefg);border-radius:6px;padding:3px 7px;font:700 .78rem var(--body);cursor:pointer}
+.team.lead .pts::after{content:" ★"}
+.round-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.answer-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.answer-in input{font:600 1rem var(--mono);border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--paper);color:var(--ink);width:12rem;max-width:100%}
+.hintline{font-size:.9rem;color:var(--muted);margin-top:6px}
+.dip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+
+footer{padding:28px 16px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+
+@media (max-width:860px){
+  .hero,.arena-hero{grid-template-columns:1fr}
+  .runsheet{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid3,.predict{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .timer{margin-left:0}
+}
+@media (max-width:480px){.runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:16px}}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<style>
+.key{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;min-width:0}
+.kq{font-weight:700;margin-bottom:6px}
+.kl{display:inline-block;font:700 .72rem var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--card);border-radius:999px;padding:2px 9px;margin-right:8px;vertical-align:2px}
+.kopts{margin:4px 0 6px;padding-left:1.6rem}
+.kopts li{margin:2px 0;color:var(--muted)}
+.kopts li.right{color:var(--ok);font-weight:700}
+.kans{margin:4px 0;color:var(--ok);font-weight:600}
+.kwhy{margin:4px 0;font-size:.95rem}
+.wrongs{margin:4px 0;font-size:.92rem;color:var(--pin)}
+.key .code,.key .out{margin-top:8px}
+@media print{.key{break-inside:avoid}}
+</style>
+</head>
+<body>
+<style>
+.tp{max-width:960px;margin:auto;padding:28px 16px 60px}
+.tp h2{margin-top:2.2rem;padding-top:1.2rem;border-top:2px dashed var(--line)}
+.tp h2:first-of-type{border-top:0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.toc a{font:700 .85rem var(--body);text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:999px}
+.toc a:hover{border-color:var(--accent)}
+td{white-space:normal;vertical-align:top}
+.k{font-family:var(--mono);font-weight:600;color:var(--ok)}
+.min{font-family:var(--mono);font-weight:600;white-space:nowrap}
+@media print{.toc,.copy{display:none!important}body{background:#fff}.code pre{white-space:pre-wrap;background:#f3f3f3!important;color:#111!important}.code pre span{color:#111!important;background:none!important}section,table,.code{break-inside:avoid}.bar{display:none}}
+</style>
+
+<div class="bar"><div class="bar-in"><span class="brand">DDA · CASE 3 · TEACHER GUIDE</span><span class="hint-small" style="margin-left:auto">Not for students: contains every answer</span></div></div>
+<div class="tp">
+<header class="hero">
+  <div>
+    <div class="casetag">Teacher guide · Python · pandas · 90 minutes</div>
+    <h1>Database Investigation: The Missing Trophy</h1>
+    <p>Lesson plan, teacher moves, misconceptions and the full answer key. Every answer was checked by running the code: the worksheets, the arena questions and the homework function.</p>
+    <span class="stamp">TEACHER COPY · ANSWERS INSIDE</span>
+  </div>
+  <aside class="dossier"><dl>
+    <dt>Builds on</dt><dd>Case 1 filtering and groupby · Arena 2 data dictionary · Records Desk files and try/except</dd>
+    <dt>New</dt><dd>read_csv, primary and foreign keys, merge (inner/left), isna, to_datetime</dd>
+    <dt>Kit</dt><dd>Colab or Jupyter with pandas</dd>
+    <dt>Student file</dt><dd>database-investigation-case3.html</dd>
+  </dl></aside>
+</header>
+
+<nav class="toc" aria-label="Contents"><a href="#story">The solution</a><a href="#plan">Lesson plan</a><a href="#misc">Misconceptions</a><a href="#k-obj">Objective</a><a href="#k-data">00 Dataset</a><a href="#k-load">01 Load</a><a href="#k-m1">02 Mission 1</a><a href="#k-m2">03 Mission 2</a><a href="#k-m3">04 Mission 3</a><a href="#k-acc">05 Accuse</a><a href="#k-arena">06 Arena</a><a href="#k-exit">07 Exit ticket</a><a href="#k-hw">Homework</a><a href="#diff">Differentiation</a></nav>
+
+<h2 id="story">The solution in one table</h2>
+<div class="tbl"><table><thead><tr><th>Person</th><th>Trophy Room in window (15:20–16:10)?</th><th>Bag checked?</th><th>Statement vs data</th><th>Verdict</th></tr></thead><tbody>
+<tr><td>Ms Clarke</td><td>No: 15:00–15:18, before the window</td><td>Yes</td><td>Matches (Lab 2 15:20–16:30)</td><td>Cleared</td></tr>
+<tr><td>Leo</td><td>No: 12:10–12:20</td><td>Yes</td><td>Matches (Library); key witness against Jordan</td><td>Cleared</td></tr>
+<tr><td>Ava</td><td>Yes: 15:25–15:30</td><td><b>Yes</b></td><td>Matches; she mentions the visit herself</td><td>Cleared</td></tr>
+<tr><td><b>Jordan</b></td><td><b>Yes: 15:41–15:52 (visit 12)</b></td><td><b>No</b></td><td><b>Clashes: claims Library 15:00–16:30</b></td><td><b>Culprit</b></td></tr>
+<tr><td>Sam</td><td>Yes: 15:58–16:05</td><td>No</td><td>Matches (Gym from 16:07; says cabinet already empty)</td><td>Cleared</td></tr>
+<tr><td>Mr Diaz</td><td>No: 16:10, discovered the theft</td><td>Yes</td><td>Matches</td><td>Cleared</td></tr>
+<tr><td>Mia</td><td>Never</td><td>Yes</td><td>Matches (Lab 2)</td><td>Cleared</td></tr>
+<tr><td>C-999</td><td>Thursday only</td><td>No</td><td>Unregistered card: found with a left merge</td><td>Red herring</td></tr>
+</tbody></table></div>
+
+<h2 id="plan">Lesson plan</h2>
+<div class="tbl"><table><thead><tr><th>Time</th><th>Stage</th><th>Student does</th><th>Teacher does</th></tr></thead><tbody>
+<tr><td class="min">0–10</td><td><b>Objective &amp; dataset</b></td><td>Reads the objective and success criteria, looks through the three tables and the data dictionary, runs Step 1.</td><td>Read the objective aloud. "Why not type the name into every visit?" (Jordan's name would be typed 6 times.) Introduce primary and foreign keys.</td></tr>
+<tr><td class="min">10–15</td><td><b>Load the database</b></td><td>Runs load_table. 4 key-concept questions.</td><td>Link back to last week: the same FileNotFoundError, now with read_csv. Point out Year shows as 9.0.</td></tr>
+<tr><td class="min">15–30</td><td><b>Mission 1 · Link</b></td><td>Uses the database viewer, then Worksheet 1. Checkpoint: C-999.</td><td>Toggle inner/left in the viewer together: "Which row vanished, and why does that matter?"</td></tr>
+<tr><td class="min">30–45</td><td><b>Mission 2 · Narrow</b></td><td>Reads the timeline, then Worksheet 2. Checkpoint: 2 suspects.</td><td>Draw the overlap rule on the board as two bars. Ask why "9:05" would break text comparison.</td></tr>
+<tr><td class="min">45–60</td><td><b>Mission 3 · Alibis</b></td><td>Worksheet 3, statement overlay on the timeline. Checkpoint: Jordan.</td><td>Make him explain why Sam is cleared even though he was in the room with an unchecked bag.</td></tr>
+<tr><td class="min">60–65</td><td><b>Accuse</b></td><td>Chooses the suspect and evidence.</td><td>Debrief question: the data proves the card was there, not the person.</td></tr>
+<tr><td class="min">65–85</td><td><b>Case files arena</b></td><td>9 typed questions, bronze to gold.</td><td>Push for gold. f7 (Ava, not Jordan) is a good "the data isn't the story" moment.</td></tr>
+<tr><td class="min">85–90</td><td><b>Exit ticket</b></td><td>5 questions.</td><td>Set the case_report homework.</td></tr>
+</tbody></table></div>
+
+<h2 id="misc">Common misconceptions</h2>
+<div class="tbl"><table><thead><tr><th>What happens</th><th>Cause</th><th>Fix / question to ask</th></tr></thead><tbody>
+<tr><td>Merge gives 25 rows, C-999 never found</td><td>Default <code>how="inner"</code></td><td>"Count the rows before and after the merge."</td></tr>
+<tr><td><code>KeyError: 'Minutes'</code> in Worksheet 3</td><td><code>friday</code> was made before the Minutes column</td><td>Rerun step 1, then remake <code>friday</code>.</td></tr>
+<tr><td>Overlap check uses <code>TimeIn &gt;= "15:20"</code></td><td>Misses visits that started earlier and ran into the window</td><td>Draw Ms Clarke's Lab 2 bar: it starts at 15:20 and runs well past it.</td></tr>
+<tr><td><code>Bag_Checked == "False"</code> returns nothing</td><td>read_csv made it a real bool</td><td>Check <code>visits.dtypes</code>.</td></tr>
+<tr><td>Merges statements with <code>linked</code>, not <code>friday</code></td><td>Thursday visits sneak in</td><td>Leo's Thursday Gym visit (16:00–17:00) shows up as a false clash. Ask why statements about Friday must only be checked against Friday's swipes.</td></tr>
+<tr><td>"Jordan spent the most time, so he's guilty"</td><td>Confusing a number with evidence</td><td>Arena f7: Ava has the most minutes.</td></tr>
+<tr><td>Subtracting text times</td><td><code>TypeError</code></td><td>pd.to_datetime first.</td></tr>
+</tbody></table></div>
+
+<h2 id="key">Complete answer key, in page order</h2><p>Every question, checkpoint, worksheet and discussion prompt on the student page, in the order he meets them. Green = the correct answer. All outputs come from running the code.</p>
+<h3 id="k-obj">★ Lesson objective · success criteria</h3><p>Use these to check the objective was met at the end of the lesson.</p><div class="tbl"><table><thead><tr><th>Success criterion</th><th>Evidence he should show you</th></tr></thead><tbody><tr><td>Load all 3 tables without a crash</td><td><code>Loaded cards.csv -&gt; 7 rows</code>, <code>visits.csv -&gt; 26 rows</code>, <code>statements.csv -&gt; 7 rows</code>, and a message (not a crash) for fingerprints.csv</td></tr><tr><td>Find the visit with no card owner</td><td>VisitID <b>18</b>, CardID <b>C-999</b>, Trophy Room, <b>Thursday</b></td></tr><tr><td>Narrow 26 visits to 2 suspects</td><td><b>Jordan</b> (15:41–15:52) and <b>Sam</b> (15:58–16:05), both Bag_Checked False</td></tr><tr><td>Name the liar and show the proof</td><td><b>Jordan</b>. Visit 12 (Trophy Room 15:41–15:52) falls inside his claim "Library 15:00–16:30"</td></tr></tbody></table></div>
+<h3 id="k-data">00 · The dataset</h3>
+<div class="key"><div class="kq"><span class="kl">Step 1 output</span>Running the setup cell prints:</div><p class="kans"><code>Case files created: cards.csv, visits.csv, statements.csv</code></p><p class='kwhy'>In Colab the three files appear in the folder panel on the left. If the runtime restarts, Step 1 must be run again.</p></div>
+<div class="key"><div class="kq"><span class="kl">Ask him</span>What is the primary key of each table?</div><p class="kans">cards → <b>CardID</b> · visits → <b>VisitID</b> · statements → <b>CardID</b></p><p class=kwhy><b>Why:</b> Each is different in every row of its own table.</p></div>
+<div class="key"><div class="kq"><span class="kl">Ask him</span>Which column is a foreign key, and what does it point to?</div><p class="kans"><b>visits.CardID</b> and <b>statements.CardID</b> both point to <b>cards.CardID</b>.</p></div>
+<div class="key"><div class="kq"><span class="kl">Ask him</span>Why not type the name into every visit instead of a CardID?</div><p class="kans">Jordan's name would be typed <b>6 times</b> (visits 3, 6, 9, 12, 14, 23).</p><p class=kwhy><b>Why:</b> One misspelling would lose a swipe, and a name change would need 6 edits. Storing it once in cards avoids both.</p></div>
+<h3 id="k-load">01 · Load the database</h3>
+<div class="key"><div class="kq"><span class="kl">Code output</span>Cell: <code>load_table()</code> on the four files</div><p class="kans">Expected output:</p><div class="out">Loaded cards.csv -&gt; 7 rows
+Loaded visits.csv -&gt; 26 rows
+Loaded statements.csv -&gt; 7 rows
+Missing case file: fingerprints.csv</div></div>
+<div class="key"><div class="kq"><span class="kl">Q1 · 20 XP</span>Which field is the primary key of the <b>visits</b> table?</div><ol type="A" class="kopts"><li class="">CardID</li><li class="right">✓ VisitID</li><li class="">Room</li><li class="">TimeIn</li></ol><p class="kwhy"><b>Why:</b> Every visit has its own VisitID. CardID repeats (Jordan's card appears 6 times).</p><p class="wrongs"><b>If they pick something else:</b> CardID is the most common wrong answer: it identifies a <em>card</em>, not a visit.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q2 · 20 XP</span>In the visits table, CardID is a…</div><ol type="A" class="kopts"><li class="">primary key</li><li class="right">✓ foreign key: it points to a record in cards</li><li class="">calculated field</li><li class="">Boolean field</li></ol><p class="kwhy"><b>Why:</b> It links each visit to one row in the cards table.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q3 · 20 XP</span><code>cards["Year"]</code> prints <code>9.0, 10.0, NaN…</code>. Why decimals?</div><ol type="A" class="kopts"><li class="">The CSV has decimals</li><li class="right">✓ Blank cells become NaN, which is a float, so the whole column becomes float</li><li class="">pandas always uses floats</li><li class="">read_csv is broken</li></ol><p class="kwhy"><b>Why:</b> Ms Clarke and Mr Diaz have no year. One NaN turns an integer column into float64.</p><div class="out">0     NaN
+1     9.0
+2    10.0
+3    11.0
+4    11.0
+5     NaN
+6    10.0
+Name: Year, dtype: float64</div></div>
+<div class="key"><div class="kq"><span class="kl">Q4 · 20 XP</span>What happens with <code>pd.read_csv("fingerprints.csv")</code> and no try/except?</div><ol type="A" class="kopts"><li class="">It returns an empty DataFrame</li><li class="right">✓ FileNotFoundError, and the program stops</li><li class="">It creates the file</li><li class="">It loads cards.csv instead</li></ol><p class="kwhy"><b>Why:</b> Same error as last week's lesson. load_table() catches it.</p></div>
+<h3 id="k-m1">02 · Mission 1 · Link the tables</h3>
+<div class="key"><div class="kq"><span class="kl">Code output</span><code>linked = pd.merge(visits, cards, on="CardID", how="left")</code> then <code>display(linked.head())</code></div><p class="kans">Expected output:</p><div class="out">   VisitID CardID         Room  Day TimeIn TimeOut  Bag_Checked       Name     Role  Year
+0        1  C-101       Office  Fri  08:00   08:45         True  Ms Clarke  Teacher   NaN
+1        2  C-204   Music Room  Fri  08:50   09:40         True        Ava  Student  10.0
+2        3  C-311        Lab 2  Fri  09:00   10:00         True     Jordan  Student  11.0
+3        4  C-402          Gym  Fri  10:15   11:00         True        Sam  Student  11.0
+4        5  C-118  Trophy Room  Fri  12:10   12:20         True        Leo  Student   9.0
+Rows: 26</div></div>
+<div class="key"><div class="kq"><span class="kl">Viewer task</span>Switch the linked tab between "left" and "inner". Which row disappears?</div><p class="kans"><b>VisitID 18</b> (CardID <b>C-999</b>, Trophy Room, Thu). Left gives <b>26</b> rows, inner gives <b>25</b>.</p><p class=kwhy><b>Why:</b> C-999 isn't in the cards table, so an inner join has nothing to match it to and drops it.</p></div>
+<div class="key"><div class="kq"><span class="kl">Worksheet 1</span>Full solution</div><p class="kans"></p><div class="code"><pre><code>def load_table(filename):
+    try:
+        table = pd.read_csv(filename)
+        print("Loaded", filename, "-&gt;", len(table), "rows")
+        return table
+    except FileNotFoundError:
+        print("Missing case file:", filename)
+        return None
+
+cards = load_table("cards.csv")
+visits = load_table("visits.csv")
+statements = load_table("statements.csv")
+
+print(visits["VisitID"].duplicated().sum())
+print(cards["CardID"].duplicated().sum())
+
+linked = pd.merge(visits, cards, on="CardID", how="left")
+print("Linked rows:", len(linked))
+
+unknown = linked.loc[linked["Name"].isna()]
+display(unknown[["VisitID", "CardID", "Room", "Day"]])</code></pre></div><div class="out">Loaded cards.csv -&gt; 7 rows
+Loaded visits.csv -&gt; 26 rows
+Loaded statements.csv -&gt; 7 rows
+0
+0
+Linked rows: 26
+    VisitID CardID         Room  Day
+17       18  C-999  Trophy Room  Thu</div><p class='kwhy'>Blanks in order: <code>pd.read_csv(filename)</code> · <code>FileNotFoundError</code> · <code>"visits.csv"</code> · <code>"statements.csv"</code> · <code>duplicated().sum()</code> (twice) · <code>visits</code>, <code>cards</code>, <code>"CardID"</code>, <code>"left"</code> · <code>linked["Name"].isna()</code></p></div>
+<div class="key"><div class="kq"><span class="kl">Checkpoint 1 · 60 XP</span>Which CardID has no owner?</div><p class="kans"><b>C-999</b> (accepts c-999 or c999)</p><p class='wrongs'><b>Common wrong answer:</b> 18, which is the VisitID, not the CardID. The page says so.</p></div>
+<div class="key"><div class="kq"><span class="kl">Discussion</span>C-999 swiped into the Trophy Room. Does it matter for this case?</div><p class="kans"><b>No.</b> It was on <b>Thursday</b>, and the theft was on Friday.</p><p class=kwhy><b>Why:</b> It is still worth reporting: someone has an unregistered card. Good analysts note things outside the case without getting distracted by them.</p></div>
+<h3 id="k-m2">03 · Mission 2 · Narrow the suspects</h3>
+<div class="key"><div class="kq"><span class="kl">Ask him</span>Why does <code>"9:05" &gt; "16:10"</code> come out True?</div><p class="kans">Text is compared character by character: <b>"9" comes after "1"</b>.</p><p class=kwhy><b>Why:</b> That's why the data dictionary insists on "HH:MM" with leading zeros: "09:05" &lt; "16:10" works correctly.</p></div>
+<div class="key"><div class="kq"><span class="kl">Timeline task</span>Which red (Trophy Room) bars touch the yellow window? Which are striped?</div><p class="kans">In the window: <b>Ava</b> (15:25–15:30), <b>Jordan</b> (15:41–15:52), <b>Sam</b> (15:58–16:05). Striped (bag not checked): <b>Jordan</b> and <b>Sam</b>.</p><p class=kwhy><b>Why:</b> Ms Clarke's bar ends at 15:18, before the window. Mr Diaz's starts at 16:10, when the theft was discovered.</p></div>
+<div class="key"><div class="kq"><span class="kl">Code output</span>Friday Trophy Room visits (for reference, with Minutes)</div><p class="kans">All 6:</p><div class="out">         Name TimeIn TimeOut  Minutes  Bag_Checked
+4         Leo  12:10   12:20       10         True
+7   Ms Clarke  15:00   15:18       18         True
+9         Ava  15:25   15:30        5         True
+11     Jordan  15:41   15:52       11        False
+14        Sam  15:58   16:05        7        False
+16    Mr Diaz  16:10   16:25       15         True</div></div>
+<div class="key"><div class="kq"><span class="kl">Code output</span>The in_window example</div><p class="kans">Expected output:</p><div class="out">     Name TimeIn TimeOut  Bag_Checked
+9     Ava  15:25   15:30         True
+11 Jordan  15:41   15:52        False
+14    Sam  15:58   16:05        False</div></div>
+<div class="key"><div class="kq"><span class="kl">Worksheet 2</span>Full solution</div><p class="kans"></p><div class="code"><pre><code>trophy_fri = linked.loc[(linked["Room"] == "Trophy Room") &amp; (linked["Day"] == "Fri")]
+in_window = trophy_fri.loc[(trophy_fri["TimeIn"] &lt; "16:10") &amp; (trophy_fri["TimeOut"] &gt; "15:20")]
+suspects = in_window.loc[in_window["Bag_Checked"] == False]
+display(suspects[["Name", "TimeIn", "TimeOut", "Bag_Checked"]])
+
+jordan = linked.loc[(linked["Name"] == "Jordan") &amp; (linked["Day"] == "Fri")]
+display(jordan.sort_values("TimeIn")[["Room", "TimeIn", "TimeOut", "Bag_Checked"]])</code></pre></div><div class="out">      Name TimeIn TimeOut  Bag_Checked
+11  Jordan  15:41   15:52        False
+14     Sam  15:58   16:05        False
+
+           Room TimeIn TimeOut  Bag_Checked
+2         Lab 2  09:00   10:00         True
+5       Canteen  12:15   12:45         True
+8       Library  15:02   15:38        False
+11  Trophy Room  15:41   15:52        False
+13      Library  15:55   16:30        False</div><p class='kwhy'>Also accept <code>~in_window["Bag_Checked"]</code>. Don't accept <code>== "False"</code> (a string): it returns no rows.</p></div>
+<div class="key"><div class="kq"><span class="kl">Checkpoint 2 · 60 XP</span>How many suspects are left after step 3?</div><p class="kans"><b>2</b> (Jordan and Sam)</p><p class='wrongs'><b>Common wrong answers:</b> 3 means he stopped at the time window (Ava included). 6 means no time window at all. The page explains both.</p></div>
+<div class="key"><div class="kq"><span class="kl">Discussion</span>Jordan goes Library → Trophy Room → Library with unchecked bags. Is that proof?</div><p class="kans"><b>Not yet.</b></p><p class=kwhy><b>Why:</b> Sam was also in the room in the window with an unchecked bag. The data narrows the search; each person's story still has to be tested (Mission 3).</p></div>
+<h3 id="k-m3">04 · Mission 3 · Check the alibis</h3>
+<div class="key"><div class="kq"><span class="kl">Code output</span>The liars example</div><p class="kans">Expected output:</p><div class="out">      Name Claimed_Room         Room TimeIn TimeOut
+13  Jordan      Library  Trophy Room  15:41   15:52</div></div>
+<div class="key"><div class="kq"><span class="kl">Code output</span>The Minutes example (<code>display(... .head())</code>)</div><p class="kans">Expected output:</p><div class="out">        Name         Room TimeIn TimeOut  Minutes
+0  Ms Clarke       Office  08:00   08:45       45
+1        Ava   Music Room  08:50   09:40       50
+2     Jordan        Lab 2  09:00   10:00       60
+3        Sam          Gym  10:15   11:00       45
+4        Leo  Trophy Room  12:10   12:20       10</div></div>
+<div class="key"><div class="kq"><span class="kl">Timeline task</span>Tick "Show each person's statement". Whose outline contains a bar for a different room?</div><p class="kans">Only <b>Jordan</b>: the red Trophy Room bar sits inside his green "says Library" outline.</p><p class=kwhy><b>Why:</b> Ava's Trophy Room visit ends at 15:30, before her Music Room claim starts at 15:32. Sam's ends at 16:05, before his Gym claim starts at 16:07. Neither overlaps.</p></div>
+<div class="key"><div class="kq"><span class="kl">Worksheet 3</span>Full solution</div><p class="kans"></p><div class="code"><pre><code>start = pd.to_datetime(linked["TimeIn"], format="%H:%M")
+end = pd.to_datetime(linked["TimeOut"], format="%H:%M")
+linked["Minutes"] = ((end - start).dt.total_seconds() / 60).astype(int)
+
+friday = linked.loc[linked["Day"] == "Fri"]
+alibi = pd.merge(statements, friday, on="CardID")
+
+overlap = (alibi["TimeIn"] &lt; alibi["To"]) &amp; (alibi["TimeOut"] &gt; alibi["From"])
+wrong_room = alibi["Room"] != alibi["Claimed_Room"]
+liars = alibi.loc[overlap &amp; wrong_room]
+display(liars[["Name", "Claimed_Room", "Room", "TimeIn", "TimeOut"]])
+
+print(friday.groupby("Name")["Minutes"].sum().sort_values(ascending=False))</code></pre></div><div class="out">      Name Claimed_Room         Room TimeIn TimeOut
+13  Jordan      Library  Trophy Room  15:41   15:52
+
+Name
+Ava          193
+Jordan       172
+Ms Clarke    133
+Sam          105
+Mia          105
+Leo           80
+Mr Diaz       29
+Name: Minutes, dtype: int64</div><p class='kwhy'>Blanks in order: <code>pd.to_datetime(linked["TimeOut"], format="%H:%M")</code> · <code>statements</code>, <code>friday</code>, <code>"CardID"</code> · <code>alibi["Room"] != alibi["Claimed_Room"]</code> · <code>sum</code>. Sam and Mia (105) may print in either order. If he gets <code>KeyError: 'Minutes'</code>, he made <code>friday</code> before step 1: rerun in order.</p></div>
+<div class="key"><div class="kq"><span class="kl">Checkpoint 3 · 80 XP</span>Whose statement clashes with the data?</div><p class="kans"><b>Jordan</b></p><p class='wrongs'><b>Common wrong answer:</b> Sam. His Trophy Room visit (15:58–16:05) ends before his Gym claim starts (16:07), and he says the cabinet was already empty. That fits the timeline.</p></div>
+<h3 id="k-acc">05 · Make the accusation · 100 XP</h3>
+<div class="key"><div class="kq"><span class="kl">Who</span>Who took the trophy?</div><ol type="A" class="kopts"><li class="">Ava</li><li class="right">✓ Jordan</li><li class="">Sam</li><li class="">Mr Diaz</li></ol><p class="kwhy"><b>Why:</b> He is the only person whose statement clashes with the swipe data.</p></div>
+<div class="key"><div class="kq"><span class="kl">Evidence</span>What is the strongest evidence?</div><ol type="A" class="kopts"><li class="">Jordan spent 172 minutes in school on Friday</li><li class="right">✓ Visit 12: Trophy Room 15:41–15:52, bag unchecked, while the statement claims the Library, backed up by Leo</li><li class="">Jordan swiped into the Trophy Room on Thursday</li><li class="">Jordan is in Year 11</li></ol><p class="kwhy"><b>Why:</b> It places his card in the room, in the window, with an unchecked bag, and contradicts his own statement. A witness (Leo) independently backs it up.</p><p class="wrongs"><b>If they pick something else:</b> A is just a total (Ava has more), C is the wrong day, D is irrelevant. The page says "right person, weak evidence".</p></div>
+<div class="key"><div class="kq"><span class="kl">Debrief</span>The data shows Jordan's <em>card</em> was there. What extra evidence would show it was Jordan holding it?</div><p class="kans">Any of: <b>Leo's witness statement</b> (already in the data), CCTV, fingerprints on the cabinet, the trophy found in his bag or locker, his card not reported lost or lent.</p><p class=kwhy><b>Why:</b> Data shows what the card did. Linking a card to a person needs other evidence. This is a key data-ethics point: don't over-claim.</p></div>
+<h3 id="k-arena">06 · Case files arena</h3><p>Opening a hint halves the XP. Questions 7–9 need the Minutes column, so <code>friday</code> must be remade after Worksheet 3 step 1.</p>
+<div class="key"><div class="kq"><span class="kl">Q1 · Bronze · 30</span>How many rows are in visits?</div><p class="kans"><b>26</b></p><div class="code"><pre><code>len(visits)</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q2 · Bronze · 30</span>How many card owners are students?</div><p class="kans"><b>5</b></p><p class=kwhy><b>Why:</b> Leo, Ava, Jordan, Sam, Mia.</p><div class="code"><pre><code>(cards["Role"] == "Student").sum()</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q3 · Bronze · 30</span>How many visits happened on Thursday?</div><p class="kans"><b>4</b></p><p class=kwhy><b>Why:</b> Visits 18, 21, 22, 23.</p><div class="code"><pre><code>(visits["Day"] == "Thu").sum()</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q4 · Silver · 50</span>How many rows does an inner merge of visits and cards give?</div><p class="kans"><b>25</b></p><p class=kwhy><b>Why:</b> 26 is the left join; the page explains this if he types 26.</p><div class="code"><pre><code>len(pd.merge(visits, cards, on="CardID", how="inner"))</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q5 · Silver · 50</span>Which room had the most visits on Friday?</div><p class="kans"><b>Trophy Room (6)</b></p><div class="code"><pre><code>friday["Room"].value_counts()</code></pre></div><div class="out">Room
+Trophy Room    6
+Library        4
+Lab 2          3
+Canteen        3
+Office         2
+Music Room     2
+Gym            2
+Name: count, dtype: int64</div></div>
+<div class="key"><div class="kq"><span class="kl">Q6 · Silver · 50</span>How many Friday visits were made by Year 11 students?</div><p class="kans"><b>8</b></p><p class=kwhy><b>Why:</b> Jordan 5 + Sam 3.</p><div class="code"><pre><code>(friday["Year"] == 11).sum()</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q7 · Gold · 80</span>Who spent the most minutes in rooms on Friday?</div><p class="kans"><b>Ava (193)</b></p><p class=kwhy><b>Why:</b> Jordan (172) is the common wrong answer. Good discussion: the most suspicious person isn't the top of every chart.</p><div class="code"><pre><code>friday.groupby("Name")["Minutes"].sum().sort_values(ascending=False)</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q8 · Gold · 80</span>Average length of a Friday Trophy Room visit (minutes)?</div><p class="kans"><b>11 (11.0)</b></p><p class=kwhy><b>Why:</b> 66 minutes ÷ 6 visits: 10 + 18 + 5 + 11 + 7 + 15.</p><div class="code"><pre><code>friday.loc[friday["Room"] == "Trophy Room", "Minutes"].mean()</code></pre></div></div>
+<div class="key"><div class="kq"><span class="kl">Q9 · Gold · 80</span>Total Friday minutes for all Year 10 students?</div><p class="kans"><b>298</b></p><p class=kwhy><b>Why:</b> Ava 193 + Mia 105.</p><div class="code"><pre><code>friday.loc[friday["Year"] == 10, "Minutes"].sum()</code></pre></div><div class="out">Year
+9.0      80
+10.0    298
+11.0    277
+Name: Minutes, dtype: int64</div></div>
+<h3 id="k-exit">07 · Exit ticket · 10 XP each</h3>
+<div class="key"><div class="kq"><span class="kl">Q1</span>A primary key must be…</div><ol type="A" class="kopts"><li class="">a number</li><li class="right">✓ unique for every record</li><li class="">the first column</li></ol><p class="kwhy"><b>Why:</b> Each record must be identifiable.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q2</span>Which merge keeps every visit, even if its card isn't registered?</div><ol type="A" class="kopts"><li class="">how="inner"</li><li class="right">✓ how="left" (visits on the left)</li><li class="">Neither</li></ol><p class="kwhy"><b>Why:</b> Left keeps all rows of the left table and fills missing columns with NaN.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q3</span>Why can <code>"15:41" &lt; "16:10"</code> be compared as text?</div><ol type="A" class="kopts"><li class="">Python converts it to a time</li><li class="right">✓ Every time is HH:MM with leading zeros, so text order matches clock order</li><li class="">It can't</li></ol><p class="kwhy"><b>Why:</b> "9:05" without a leading zero would break it.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q4</span>Why use <code>pd.to_datetime()</code> before working out minutes?</div><ol type="A" class="kopts"><li class="right">✓ You can't subtract strings</li><li class="">It makes the table smaller</li><li class="">It sorts the data</li></ol><p class="kwhy"><b>Why:</b> Real time values can be subtracted to give a duration.</p></div>
+<div class="key"><div class="kq"><span class="kl">Q5</span>The data shows Jordan's card in the Trophy Room. What can't it prove on its own?</div><ol type="A" class="kopts"><li class="">That the card was used</li><li class="right">✓ That Jordan was the person holding it</li><li class="">What time it was used</li></ol><p class="kwhy"><b>Why:</b> Data records the card; witnesses or cameras link it to a person.</p></div>
+<div class="key"><div class="kq"><span class="kl">Scoring</span>How to read the score</div><p class="kans">5/5: objective met. 3–4: revisit the missed items. 0–2: reteach merge and the overlap rule next lesson.</p><p class=kwhy><b>Why:</b> Q2 and Q5 tell you the most: Q2 checks merge understanding, Q5 checks data reasoning.</p></div>
+<h3 id="k-hw">Homework · <code>case_report()</code></h3>
+<div class="key"><div class="kq"><span class="kl">Task</span>Write <code>case_report(linked, statements, name)</code> returning a dictionary for one person, and loop over all 7.</div><p class="kans">Model solution:</p><div class="code"><pre><code>def case_report(linked, statements, name):
+    rows = linked.loc[(linked["Name"] == name) &amp; (linked["Day"] == "Fri")]
+    trophy = rows.loc[(rows["Room"] == "Trophy Room") &amp; (rows["TimeIn"] &lt; "16:10") &amp; (rows["TimeOut"] &gt; "15:20")]
+    claim = statements.loc[statements["CardID"] == rows["CardID"].iloc[0]].iloc[0]
+    clashes = rows.loc[(rows["TimeIn"] &lt; claim["To"]) &amp; (rows["TimeOut"] &gt; claim["From"]) &amp; (rows["Room"] != claim["Claimed_Room"])]
+    return {
+        "name": name,
+        "visits": len(rows),
+        "minutes": int(rows["Minutes"].sum()),
+        "in_window": len(trophy) &gt; 0,
+        "clash": len(clashes) &gt; 0,
+    }
+
+for name in cards["Name"]:
+    print(case_report(linked, statements, name))</code></pre></div><div class="out">{'name': 'Ms Clarke', 'visits': 3, 'minutes': 133, 'in_window': False, 'clash': False}
+{'name': 'Leo', 'visits': 2, 'minutes': 80, 'in_window': False, 'clash': False}
+{'name': 'Ava', 'visits': 5, 'minutes': 193, 'in_window': True, 'clash': False}
+{'name': 'Jordan', 'visits': 5, 'minutes': 172, 'in_window': True, 'clash': True}
+{'name': 'Sam', 'visits': 3, 'minutes': 105, 'in_window': True, 'clash': False}
+{'name': 'Mr Diaz', 'visits': 2, 'minutes': 29, 'in_window': False, 'clash': False}
+{'name': 'Mia', 'visits': 2, 'minutes': 105, 'in_window': False, 'clash': False}</div><p class='kwhy'>Needs <code>linked</code> with the Minutes column. Other correct approaches are fine if the dictionaries match.</p></div>
+<div class="tbl"><table><thead><tr><th>Criterion</th><th class="num">Pts</th><th>Full marks</th></tr></thead><tbody><tr><td>Uses parameters, not global variables</td><td class="num">4</td><td>Works if passed a different DataFrame</td></tr><tr><td>Visits and minutes correct</td><td class="num">4</td><td>Matches the output above</td></tr><tr><td>in_window logic</td><td class="num">4</td><td>Uses the overlap rule, not just TimeIn</td></tr><tr><td>clash logic</td><td class="num">5</td><td>Uses the person's own claim from statements</td></tr><tr><td>Loop over all 7 people</td><td class="num">3</td><td>One line each</td></tr></tbody></table></div>
+<h2 id="diff">Differentiation</h2>
+<div class="grid3">
+<div class="panel"><h4>Support</h4><ul><li>Use the database viewer's live code strip to build each filter</li><li>Do Worksheet 2 with the timeline on screen</li><li>Bronze and silver arena only</li></ul></div>
+<div class="panel"><h4>Core</h4><ul><li>All three worksheets and checkpoints</li><li>Accusation with evidence</li></ul></div>
+<div class="panel"><h4>Stretch</h4><ul><li>Plot Friday minutes per person as a bar chart</li><li>Add a fourth table, <code>rooms.csv</code> (Room, Floor, Has_Camera), and merge it in</li><li>Find every pair of people who were in the same room at the same time</li></ul></div>
+</div>
+</div>
+<footer>Data Detective Agency · Case 3 · Teacher guide</footer>
+
+<script>
+(function(){
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KW=/^(def|return|if|else|elif|for|in|import|as|None|True|False|and|or|not|lambda|print|is)$/;
+function hl(src){const re=/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(\d+\.?\d*)\b|\b([A-Za-z_]\w*)\b/g;let o="",l=0,m;
+ while((m=re.exec(src))){o+=esc(src.slice(l,m.index));
+  if(m[1])o+='<span class="tk-c">'+esc(m[1])+"</span>";else if(m[2])o+='<span class="tk-s">'+esc(m[2])+"</span>";else if(m[3])o+='<span class="tk-n">'+m[3]+"</span>";else o+=KW.test(m[4])?'<span class="tk-k">'+m[4]+"</span>":esc(m[4]);l=re.lastIndex}
+ return o+esc(src.slice(l))}
+document.querySelectorAll(".code").forEach(box=>{const c=box.querySelector("code"),raw=c.textContent;c.innerHTML=hl(raw);
+ const b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";
+ b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(raw);b.textContent="Copied"}catch(e){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected"}setTimeout(()=>b.textContent="Copy",1500)});box.appendChild(b)});
+})();
+</script>
+</body>
+</html>
