@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Canteen Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&family=Special+Elite&display=swap">
+<style>
+/* Layout: case-file agency, Case 5. Sticky command bar (views + class timer + rank), single reading column of "mission" sections, evidence board accents. */
+:root{
+  --paper:#eef2f7; --card:#ffffff; --ink:#16233a; --muted:#56667e; --line:#d5deea;
+  --accent:#1f5fd1; --accent-soft:#e3ecfc; --mark:#ffd84a; --onmark:#1d1600;
+  --pin:#cf3e36; --pin-soft:#fbe7e5; --ok:#1b7f53; --ok-soft:#e2f4ea;
+  --codebg:#0f1a2b; --codefg:#e2eaf6; --codemute:#7f93b2; --codestr:#9fe0b0; --codekw:#ffcf5c; --codenum:#ffa38f;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --stamp:"Special Elite", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0d1420; --card:#151f30; --ink:#e5ecf6; --muted:#9aa9c0; --line:#26354d;
+  --accent:#78a6ff; --accent-soft:#1b2a45; --mark:#e9c234; --onmark:#1d1600;
+  --pin:#ff776d; --pin-soft:#3a1f22; --ok:#52c690; --ok-soft:#14302a;
+  --codebg:#090f1a; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--body)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.08em .35em;border-radius:5px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800}
+h3{font-size:1.2rem;font-weight:600;margin-top:1.6rem}
+p{margin:.5rem 0 1rem;max-width:68ch}
+ul,ol{padding-left:1.3rem;max-width:68ch}li{margin:.25rem 0}
+.hl{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 .1em}
+
+/* command bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-inline:16px}
+.bar-in{max-width:1080px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:9px}
+.brand{font-family:var(--stamp);font-size:.95rem;letter-spacing:.04em;color:var(--pin);white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--paper);padding:4px;border-radius:999px}
+.tabs a{font-weight:700;text-decoration:none;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:.92rem}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--card)}
+.timer{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.timer select{font:600 .85rem var(--body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 6px;max-width:150px}
+.clock{font:600 1.15rem var(--mono);font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:center}
+.clock.done{color:var(--pin);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.ibtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:5px 9px;font:700 .82rem var(--body);cursor:pointer}
+.ibtn:hover{border-color:var(--accent)}
+.rank{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;background:var(--mark);color:var(--onmark);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.rank small{font-family:var(--mono);font-weight:600}
+
+/* layout */
+.wrap{max-width:1080px;margin:auto;padding:28px 16px 70px}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end;padding-block:18px 30px;border-bottom:2px dashed var(--line);margin-bottom:28px}
+.casetag{font-family:var(--stamp);color:var(--muted);font-size:.95rem}
+.hero h1{font-size:clamp(2.3rem,7vw,4.2rem);font-weight:800;letter-spacing:-.02em;margin:.3rem 0 .8rem}
+.hero p{font-size:1.1rem}
+.stamp{display:inline-block;font-family:var(--stamp);color:var(--pin);border:3px solid var(--pin);padding:4px 12px;transform:rotate(-4deg);font-size:1.05rem;letter-spacing:.06em;border-radius:4px;opacity:.85}
+.dossier{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 14px;box-shadow:6px 6px 0 var(--line);position:relative}
+.dossier::before{content:"";position:absolute;top:-9px;left:24px;width:16px;height:16px;border-radius:50%;background:var(--pin);box-shadow:0 2px 0 #0003}
+.dossier dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:.94rem}
+.dossier dt{color:var(--muted);font-family:var(--mono);font-size:.82rem;padding-top:2px}
+.dossier dd{margin:0;font-weight:700}
+
+/* run sheet */
+.runsheet{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.runsheet button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.runsheet button:hover,.runsheet button.on{border-color:var(--accent);background:var(--accent-soft)}
+.runsheet b{font-size:.88rem;line-height:1.2}
+.runsheet span{font:600 .8rem var(--mono);color:var(--muted)}
+.runsheet .bar-fill{height:5px;border-radius:3px;background:var(--accent);margin-top:4px}
+.hint-small{font-size:.86rem;color:var(--muted)}
+
+section.mission{padding-block:34px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;font:700 .78rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eyebrow .num{font-family:var(--stamp);font-size:1rem;letter-spacing:.02em;color:var(--pin);text-transform:none}
+.mins{font-family:var(--mono);letter-spacing:0;text-transform:none;background:var(--paper);border:1px solid var(--line);padding:1px 8px;border-radius:999px}
+.lead{font-size:1.08rem}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.panel h4{margin:0 0 6px;font:700 1rem var(--body)}
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:72ch}
+.note.warn{border-color:var(--pin);background:var(--pin-soft)}
+.note.good{border-color:var(--ok);background:var(--ok-soft)}
+.teacher{font-size:.92rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:14px}
+.teacher b{font-family:var(--stamp);color:var(--ink);font-weight:400}
+
+/* code */
+.code{position:relative;margin:12px 0 18px;min-width:0}
+.code pre{margin:0;overflow-x:auto;background:var(--codebg);color:var(--codefg);padding:18px 18px 16px;border-radius:10px;font:.88rem/1.6 var(--mono);white-space:pre}
+.code pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.code .copy{position:absolute;top:8px;right:8px;border:1px solid #ffffff2e;background:#ffffff14;color:#e2eaf6;border-radius:6px;padding:4px 9px;font:700 .75rem var(--body);cursor:pointer}
+.code .copy:hover{background:#ffffff2a}
+.tk-b{background:var(--mark);color:var(--onmark);border-radius:3px;font-weight:600}
+.ws{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:16px 18px 6px;margin:22px 0;box-shadow:5px 5px 0 var(--line);min-width:0}
+.ws-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.ws-head h3{margin:0}
+.ws-tag{font-family:var(--stamp);color:var(--pin);font-size:.95rem}
+.tk-c{color:var(--codemute);font-style:italic}.tk-s{color:var(--codestr)}.tk-k{color:var(--codekw)}.tk-n{color:var(--codenum)}
+.out{font:.85rem/1.5 var(--mono);background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;white-space:pre;overflow-x:auto;margin:-8px 0 16px}
+.out::before{content:"OUTPUT";display:block;font:700 .66rem var(--body);letter-spacing:.14em;color:var(--muted);margin-bottom:4px}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--paper)}
+tbody tr:last-child td{border-bottom:0}
+tr.fail td{background:var(--pin-soft)}
+td.num,th.num{text-align:right}
+
+/* explorer */
+.explorer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:12px}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.controls select,.controls input{font:600 .95rem var(--body);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--paper);color:var(--ink);min-width:0}
+.livecode{font:.85rem var(--mono);background:var(--codebg);color:var(--codestr);padding:10px 12px;border-radius:8px;overflow-x:auto;white-space:pre;margin-bottom:10px}
+.livecode::before{content:"pandas ▸ ";color:var(--codemute)}
+.count{font-weight:700;font-size:.9rem;margin-bottom:8px}
+
+/* buttons, reveals */
+.btn{font:700 .92rem var(--body);border:0;border-radius:9px;padding:9px 15px;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn.done{background:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+details>summary{cursor:pointer;padding:11px 16px;font-weight:700;list-style:none}
+details>summary::before{content:"▸ ";color:var(--accent)}
+details[open]>summary::before{content:"▾ "}
+details>.inner{padding:0 16px 14px}
+.tier{display:inline-block;font:700 .7rem var(--body);letter-spacing:.12em;padding:3px 8px;border-radius:999px;margin-bottom:6px}
+.t-b{background:#f1dcc6;color:#6d3f12}.t-s{background:#dde3ec;color:#334257}.t-g{background:#ffe9a3;color:#5b4300}
+.xp{font:600 .78rem var(--mono);color:var(--muted)}
+.complete{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+/* predictions */
+.predict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.predict .panel label{display:block;font-weight:700;margin-bottom:8px}
+.predict input,.predict select{width:100%;font:600 1rem var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink)}
+.truth{margin-top:10px;font-size:.93rem;padding:8px 10px;border-radius:8px;background:var(--ok-soft)}
+
+/* quiz + arena cards */
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;min-width:0}
+.q .prompt{font-weight:700;margin-bottom:8px}
+.opts{display:grid;gap:6px}
+.opts label{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--paper)}
+.opts label:hover{border-color:var(--accent)}
+.opts input{margin-top:5px}
+.fb{margin-top:8px;font-size:.93rem;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--pin)}
+.q.solved{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.q.flash{animation:flash 1.4s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 5px var(--mark)}}
+
+/* arena */
+.arena-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;padding-block:10px 26px;border-bottom:2px dashed var(--line)}
+.board{background:var(--codebg);color:var(--codefg);border-radius:12px;padding:16px;min-width:0}
+.board h3{margin:0 0 10px;color:var(--codekw);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body)}
+.team{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff1a}
+.team input{background:transparent;border:0;color:var(--codefg);font:700 .95rem var(--body);min-width:0;width:100%}
+.team .pts{font:600 1.2rem var(--mono);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;color:var(--codekw)}
+.team button{border:1px solid #ffffff30;background:#ffffff12;color:var(--codefg);border-radius:6px;padding:3px 7px;font:700 .78rem var(--body);cursor:pointer}
+.team.lead .pts::after{content:" ★"}
+.round-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.answer-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.answer-in input{font:600 1rem var(--mono);border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--paper);color:var(--ink);width:12rem;max-width:100%}
+.hintline{font-size:.9rem;color:var(--muted);margin-top:6px}
+.dip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+
+footer{padding:28px 16px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+
+@media (max-width:860px){
+  .hero,.arena-hero{grid-template-columns:1fr}
+  .runsheet{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid3,.predict{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .timer{margin-left:0}
+}
+@media (max-width:480px){.runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:16px}}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+.tcard{background:var(--card);border:2px solid var(--ink);border-radius:10px;min-width:150px;overflow:hidden;box-shadow:4px 4px 0 var(--line)}
+.tcard h4{margin:0;padding:6px 12px;background:var(--ink);color:var(--card);font:700 .9rem var(--mono)}
+.tcard ul{list-style:none;margin:0;padding:8px 12px;font:.86rem/1.7 var(--mono)}
+.tcard li{margin:0}
+.tcard small{font:700 .66rem var(--body);letter-spacing:.08em;padding:1px 6px;border-radius:999px;margin-left:4px;background:var(--paper);color:var(--muted)}
+.tcard .pk{font-weight:600}.tcard .pk small{background:var(--mark);color:var(--onmark)}
+.tcard .fk:not(.pk) small{background:var(--accent-soft);color:var(--accent)}
+.link{font:700 .8rem var(--mono);color:var(--accent)}
+.board-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.person{border:1px solid var(--line);border-radius:8px;padding:6px 9px;display:flex;flex-direction:column;background:var(--paper);font-size:.88rem}
+.person span{font-size:.76rem;color:var(--muted)}
+.person.clear{opacity:.6}.person.clear span{color:var(--ok)}
+.person.sus{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 22%,var(--card))}
+.person.lie,.person.caught{border-color:var(--pin);background:var(--pin-soft)}.person.lie span,.person.caught span{color:var(--pin);font-weight:700}
+.person.flag{border-style:dashed}
+.viewer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;min-width:0}
+.vtabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.vtabs button{font:700 .86rem var(--mono);border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer}
+.vtabs button[aria-selected="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.viewer .controls[hidden]{display:none}
+.nan{color:var(--pin);font-style:italic}
+.shield{display:flex;gap:10px;align-items:center;background:var(--ok-soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:.95rem}
+.shield input{width:20px;height:20px;accent-color:var(--ok)}
+.timeline{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 6px;overflow-x:auto}
+.tl-axis,.tl-row{display:grid;grid-template-columns:6.5rem minmax(520px,1fr);gap:10px;align-items:center}
+.tl-axis .tl-track{height:22px}
+.tl-row{min-height:40px;border-top:1px solid var(--line)}
+.tl-name{font-weight:700;font-size:.88rem}
+.tl-track{position:relative;height:40px}
+.tick{position:absolute;top:2px;transform:translateX(-50%);font:600 .72rem var(--mono);color:var(--muted)}
+.tl-window{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--mark) 26%,transparent);border-left:2px dashed var(--mark);border-right:2px dashed var(--mark)}
+.tl-bar{all:unset;box-sizing:border-box;position:absolute;top:9px;height:22px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--accent);cursor:pointer;overflow:hidden;font:600 .7rem var(--body);color:var(--ink);display:flex;align-items:center;padding:0 5px;white-space:nowrap}
+.tl-bar span{overflow:hidden;text-overflow:ellipsis}
+.tl-bar.trophy{background:var(--pin);border-color:var(--pin);color:#fff}
+.tl-bar.nobag{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--ink) 22%,transparent) 5px 7px)}
+.tl-bar:focus-visible{outline:3px solid var(--accent)}
+.tl-claim{position:absolute;top:3px;bottom:3px;border:2px dashed var(--ok);border-radius:7px;pointer-events:none}
+.tl-claim span{position:absolute;bottom:-1px;right:4px;white-space:nowrap;font:700 .62rem var(--body);color:var(--ok);background:var(--card);padding:0 3px;line-height:1.2}
+.closed{margin-top:16px;background:var(--card);border:2px solid var(--pin);border-radius:12px;padding:18px}
+.stamp.big{font-size:1.6rem;padding:6px 18px}
+.checkpoint{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.checkpoint.solved{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.answer-in .fb{margin-top:0}
+#runsheet{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:860px){#runsheet{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){#runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}.tl-axis,.tl-row{grid-template-columns:4.6rem minmax(460px,1fr)}}
+
+.objective{background:var(--ink);color:var(--card);border-radius:14px;padding:20px 22px;margin:6px 0 16px}
+.obj-main{font:700 clamp(1.15rem,2.6vw,1.5rem)/1.4 var(--display);margin:0;max-width:none}
+.obj-main mark{background:var(--mark);color:var(--onmark);padding:0 .25em;border-radius:4px}
+.checks{list-style:none;padding-left:0}.checks li{padding-left:1.6rem;position:relative}.checks li::before{content:"☐";position:absolute;left:0;color:var(--accent);font-weight:700}
+.plan{padding-left:1.2rem}.plan b{font-family:var(--mono);display:inline-block;min-width:2ch;color:var(--accent)}
+.dsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.dsitem{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.dsitem p{margin:.3rem 0 0;font-size:.92rem}
+.dsname{font:700 1rem var(--mono)}.dssize{font:600 .8rem var(--mono);color:var(--muted)}
+.dstables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0}
+.dsblock{min-width:0}.dsblock.wide{grid-column:1 / -1}
+.dshead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-family:var(--mono)}
+.dsscroll{max-height:380px;overflow:auto}
+.dsscroll th{position:sticky;top:0;z-index:1}
+td.wrap{white-space:normal;min-width:16rem}
+@media (max-width:860px){.dsgrid,.dstables{grid-template-columns:1fr}}
+:root{--s1:#2a78d6;--s2:#eb6834;--chart-grid:#dde3ec;--chart-axis:#9aa7b8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s1:#3987e5;--s2:#d95926;--chart-grid:#26354d;--chart-axis:#4a5b75}}
+:root[data-theme="dark"]{--s1:#3987e5;--s2:#d95926;--chart-grid:#26354d;--chart-axis:#4a5b75}
+.hyp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.hyp .h{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:2px;min-width:0}
+.hyp .h small{color:var(--muted);font-size:.8rem}
+.hyp .h span{margin-top:6px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.hyp .h.out{opacity:.7}.hyp .h.out b{text-decoration:line-through}.hyp .h.out span{color:var(--muted)}
+.hyp .h.lead{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 18%,var(--card))}.hyp .h.lead span{color:var(--ink)}
+.hyp .h.in{border:2px solid var(--ok);background:var(--ok-soft)}.hyp .h.in span{color:var(--ok)}
+.anatomy{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}
+.anatomy div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.anatomy code{overflow-wrap:anywhere}
+.anatomy span{font-size:.8rem;color:var(--muted);font-weight:700}
+.lab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.lab label[hidden]{display:none}
+.chartbox{position:relative;width:100%;overflow:hidden}
+.chartbox svg{display:block;width:100%;height:auto;max-width:100%}
+.chartbox .grid{stroke:var(--chart-grid);stroke-width:1}
+.chartbox .axis{stroke:var(--chart-axis);stroke-width:1}
+.chartbox .ctick{fill:var(--muted);font:12px var(--mono)}
+.chartbox .axl{fill:var(--ink);font:600 13px var(--body)}
+.chartbox .val{fill:var(--ink);font:600 12px var(--mono)}
+.chartbox .ln{fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round}
+.chartbox .ln.muted{stroke:var(--chart-axis)}
+.chartbox .dot{stroke:var(--card);stroke-width:2}
+.chartbox .s1{fill:var(--s1)}.chartbox .s2{fill:var(--s2)}
+.chartbox .barm{stroke:var(--card);stroke-width:2}
+.chartbox .hit{fill:transparent;cursor:pointer}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font:600 .8rem var(--body);padding:5px 9px;border-radius:6px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 0;font-size:.88rem}
+.legend[hidden]{display:none}
+.lg{display:inline-flex;align-items:center;gap:6px}.lg i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.lg i.s1{background:var(--s1)}.lg i.s2{background:var(--s2)}
+.fig{margin:12px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;max-width:640px}
+.fig img{display:block;width:100%;height:auto;border-radius:4px}
+.fig figcaption{font-size:.86rem;color:#4b5a70;padding:6px 4px 2px}
+.figrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.figrow .fig{margin:0}
+#cCode::before{content:"python ▸ "}
+#runsheet{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media (max-width:860px){.hyp{grid-template-columns:repeat(2,minmax(0,1fr))}.anatomy{grid-template-columns:repeat(2,minmax(0,1fr))}.figrow{grid-template-columns:1fr}#runsheet{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.hyp{grid-template-columns:1fr}#runsheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.formula{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.formula div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px;font:600 1.02rem var(--mono);display:flex;flex-direction:column;gap:4px}
+.formula span{font:400 .86rem var(--body);color:var(--muted)}
+.sac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.sac div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sac span{font-size:.9rem;color:var(--muted)}
+.sac code{overflow-wrap:anywhere}
+.pivot-demo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.pivot-demo code{display:block;overflow-x:auto;white-space:nowrap;padding:8px 10px;margin-bottom:8px}
+.pivot-demo ul{margin:0}
+td.neg{color:var(--pin);font-weight:700}
+td.heat{font-variant-numeric:tabular-nums}
+.lab .controls label.inline{flex-direction:row;align-items:center;gap:6px;align-self:center}
+.lab .controls label[hidden]{display:none}
+#gTableWrap{margin-top:10px;max-height:420px;overflow:auto}
+#gChartWrap[hidden]{display:none}
+@media (max-width:860px){.formula,.sac{grid-template-columns:1fr}}
+
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <span class="brand">DDA · CASE 5</span>
+    <div class="timer" aria-label="Class timer">
+      <select id="stageSel" aria-label="Lesson stage"></select>
+      <span class="clock" id="clock">05:00</span>
+      <button class="ibtn" id="tPlay" type="button">Start</button>
+      <button class="ibtn" id="tPlus" type="button" title="Add one minute">+1</button>
+      <button class="ibtn" id="tReset" type="button">Reset</button>
+    </div>
+    <div class="rank" title="Your XP"><span id="rankName">Rookie</span><small id="xpVal">0 XP</small></div>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="casetag">Data science · Python · pandas groupby · 90 minutes</div>
+    <h1>The Canteen Ledger: Busier but Poorer</h1>
+    <p>The school canteen had its busiest fortnight ever, but the manager says profit has collapsed. 310 orders over four weeks, far too many to read by eye. Use <code>groupby</code> and <code>pivot_table</code> to find where the money went, then tell the manager how to fix it.</p>
+    <span class="stamp">CASE 5 · OPEN</span>
+  </div>
+  <aside class="dossier" aria-label="Lesson at a glance">
+    <dl>
+      <dt>Lesson</dt><dd>90 minutes</dd>
+      <dt>Dataset</dt><dd>canteen.csv: 310 rows × 11 columns</dd>
+      <dt>Tool</dt><dd>Google Colab or Jupyter, with pandas and matplotlib</dd>
+      <dt>You hand in</dt><dd>4 worksheets, your verdict, the exit ticket</dd>
+      <dt>Homework</dt><dd><code>canteen_report()</code> function</dd>
+    </dl>
+  </aside>
+</header>
+
+<!-- OBJECTIVE -->
+<section class="mission" id="objective">
+  <div class="eyebrow"><span class="num">★</span>Lesson objective</div>
+  <div class="objective">
+    <p class="obj-main">Use pandas to <mark>summarise hundreds of rows with groupby and pivot tables</mark>, <mark>tell revenue apart from profit</mark>, and use the summaries to <mark>find and fix what is losing money</mark>.</p>
+  </div>
+  <div class="grid3">
+    <div class="panel"><h4>You will learn to</h4><ol>
+      <li>calculate new columns: <b>Revenue</b> and <b>Profit</b></li>
+      <li>summarise groups with <code>groupby().agg()</code> and several statistics at once</li>
+      <li>build a grid with <code>pd.pivot_table()</code></li>
+      <li>test a "what if" change by editing a copy of the data</li></ol></div>
+    <div class="panel"><h4>You've succeeded when you can…</h4><ul class="checks">
+      <li>show that revenue went up while profit went down</li>
+      <li>find the item that loses money, and by how much</li>
+      <li>explain what happened to the other lunch meals</li>
+      <li>recommend a price, backed by numbers</li></ul></div>
+    <div class="panel"><h4>Your 90 minutes</h4><ol class="plan">
+      <li><b>5</b> Objective and dataset</li>
+      <li><b>5</b> First look and the groupby machine</li>
+      <li><b>15</b> Mission 1 · Week by week</li>
+      <li><b>15</b> Mission 2 · Item by item</li>
+      <li><b>15</b> Mission 3 · Pivot table</li>
+      <li><b>10</b> Mission 4 · What if?</li>
+      <li><b>5</b> Verdict</li>
+      <li><b>15</b> Groupby arena</li>
+      <li><b>5</b> Exit ticket</li></ol></div>
+  </div>
+</section>
+
+<!-- DATASET -->
+<section class="mission" id="dataset">
+  <div class="eyebrow"><span class="num">00</span>The dataset <span class="mins">5 min with the objective</span></div>
+  <h2>Hilltop School canteen orders</h2>
+  <p class="lead">One table, <strong>canteen.csv</strong>: one row per order over four weeks. Weeks 1–2: 70 orders each. Weeks 3–4: 85 orders each. All of it is fictional. Prices are in Thai baht (THB).</p>
+
+  <div class="dsgrid">
+    <div class="dsitem"><span class="dsname">canteen.csv</span><span class="dssize">310 rows × 11 columns</span><p>Each row is one order: who, when, what, how many, at what price and cost.</p></div>
+    <div class="dsitem"><span class="dsname">New in week 3</span><span class="dssize">the Mega Meal</span><p>A lunch deal: a large chicken fried rice, a juice and a cookie for 49 THB. Students love it.</p></div>
+    <div class="dsitem"><span class="dsname">The question</span><span class="dssize">from the manager</span><p>We're busier than ever. Why are we making less money?</p></div>
+  </div>
+
+  <h3>Revenue and profit are not the same</h3>
+  <div class="formula">
+    <div><b>Revenue</b> = Price × Quantity<span>the money the canteen takes in</span></div>
+    <div><b>Profit</b> = (Price − Cost) × Quantity<span>the money left after paying for the food</span></div>
+  </div>
+
+  <h3>Data dictionary</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>pandas type</th><th>Meaning</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>OrderID</code></td><td>int</td><td><b>Primary key</b>: one number per order</td><td>1001</td></tr>
+      <tr><td><code>Week</code></td><td>int</td><td>Week of the month, 1 to 4</td><td>1</td></tr>
+      <tr><td><code>Day</code></td><td>str</td><td><code>"Mon"</code> to <code>"Fri"</code></td><td>Mon</td></tr>
+      <tr><td><code>Time_Slot</code></td><td>str</td><td><code>"Break"</code>, <code>"Lunch"</code> or <code>"After school"</code></td><td>Lunch</td></tr>
+      <tr><td><code>Year_Group</code></td><td>int</td><td>Buyer's year, 7 to 11</td><td>11</td></tr>
+      <tr><td><code>Item</code></td><td>str</td><td>What was bought (8 items)</td><td>Juice</td></tr>
+      <tr><td><code>Category</code></td><td>str</td><td><code>"Meal"</code>, <code>"Snack"</code> or <code>"Drink"</code></td><td>Drink</td></tr>
+      <tr><td><code>Price</code></td><td>int</td><td>Selling price for one unit (THB)</td><td>20</td></tr>
+      <tr><td><code>Cost</code></td><td>int</td><td>What the canteen pays for one unit (THB)</td><td>8</td></tr>
+      <tr><td><code>Quantity</code></td><td>int</td><td>Units in the order, 1 to 3</td><td>2</td></tr>
+      <tr><td><code>Payment</code></td><td>str</td><td><code>"Card"</code> or <code>"Cash"</code></td><td>Card</td></tr>
+    </tbody></table></div>
+
+  <h3>The full table</h3>
+  <div class="dsblock"><div class="dshead"><b>canteen.csv · 310 rows</b><button class="ibtn dscopy" type="button">Copy CSV</button></div><div class="tbl dsscroll"><table id="ds-tbl"></table></div></div>
+  <p class="hint-small">Scroll the table. Can you spot the problem by reading 310 rows? That's why we need <code>groupby</code>.</p>
+
+  <div class="ws" id="step1">
+    <div class="ws-head"><h3>Step 1 · Put the dataset in your notebook</h3><span class="ws-tag">DO THIS FIRST</span></div>
+    <p>Open a new Colab or Jupyter notebook, paste this cell and run it once. It saves canteen.csv into your notebook's folder.</p>
+<div class="code"><pre><code># CASE 5 SETUP: run this once to create canteen.csv
+
+canteen_csv = """OrderID,Week,Day,Time_Slot,Year_Group,Item,Category,Price,Cost,Quantity,Payment
+1001,1,Mon,Lunch,11,Juice,Drink,20,8,2,Card
+1002,1,Tue,After school,8,Cookie,Snack,15,6,1,Cash
+1003,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1004,1,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1005,1,Fri,Lunch,11,Sandwich,Snack,35,20,2,Cash
+1006,1,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1007,1,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1008,1,Wed,Break,9,Juice,Drink,20,8,2,Card
+1009,1,Thu,Break,11,Sandwich,Snack,35,20,2,Cash
+1010,1,Fri,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1011,1,Mon,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1012,1,Tue,Lunch,7,Juice,Drink,20,8,1,Card
+1013,1,Wed,After school,10,Juice,Drink,20,8,2,Card
+1014,1,Thu,Lunch,8,Juice,Drink,20,8,1,Card
+1015,1,Fri,Lunch,10,Sandwich,Snack,35,20,1,Card
+1016,1,Mon,Break,7,Fruit Cup,Snack,25,12,1,Cash
+1017,1,Tue,Break,11,Cookie,Snack,15,6,2,Card
+1018,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1019,1,Thu,Break,11,Fruit Cup,Snack,25,12,2,Card
+1020,1,Fri,Lunch,11,Sandwich,Snack,35,20,1,Cash
+1021,1,Mon,Break,9,Cookie,Snack,15,6,2,Cash
+1022,1,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1023,1,Wed,Break,11,Fruit Cup,Snack,25,12,2,Card
+1024,1,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1025,1,Fri,Lunch,9,Water,Drink,10,4,2,Card
+1026,1,Mon,Break,11,Cookie,Snack,15,6,3,Cash
+1027,1,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1028,1,Wed,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1029,1,Thu,Break,11,Juice,Drink,20,8,1,Cash
+1030,1,Fri,After school,8,Cookie,Snack,15,6,1,Cash
+1031,1,Mon,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1032,1,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1033,1,Wed,Break,8,Cookie,Snack,15,6,1,Cash
+1034,1,Thu,Break,8,Sandwich,Snack,35,20,3,Cash
+1035,1,Fri,Lunch,11,Water,Drink,10,4,1,Cash
+1036,1,Mon,Lunch,9,Sandwich,Snack,35,20,3,Card
+1037,1,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1038,1,Wed,Break,7,Cookie,Snack,15,6,1,Cash
+1039,1,Thu,After school,8,Water,Drink,10,4,3,Card
+1040,1,Fri,Lunch,7,Juice,Drink,20,8,1,Cash
+1041,1,Mon,After school,11,Cookie,Snack,15,6,2,Card
+1042,1,Tue,Break,7,Cookie,Snack,15,6,2,Cash
+1043,1,Wed,After school,9,Juice,Drink,20,8,2,Card
+1044,1,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Cash
+1045,1,Fri,Break,11,Cookie,Snack,15,6,1,Cash
+1046,1,Mon,Break,11,Juice,Drink,20,8,1,Cash
+1047,1,Tue,Lunch,8,Sandwich,Snack,35,20,1,Card
+1048,1,Wed,After school,10,Juice,Drink,20,8,1,Card
+1049,1,Thu,Break,10,Water,Drink,10,4,2,Card
+1050,1,Fri,Break,8,Juice,Drink,20,8,1,Card
+1051,1,Mon,Lunch,7,Sandwich,Snack,35,20,3,Card
+1052,1,Tue,Break,10,Fruit Cup,Snack,25,12,3,Cash
+1053,1,Wed,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1054,1,Thu,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1055,1,Fri,Break,11,Cookie,Snack,15,6,2,Card
+1056,1,Mon,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1057,1,Tue,Lunch,7,Juice,Drink,20,8,1,Cash
+1058,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1059,1,Thu,Lunch,9,Water,Drink,10,4,2,Card
+1060,1,Fri,Lunch,8,Sandwich,Snack,35,20,2,Card
+1061,1,Mon,Break,8,Cookie,Snack,15,6,1,Cash
+1062,1,Tue,Lunch,11,Water,Drink,10,4,1,Cash
+1063,1,Wed,Lunch,8,Fried Rice,Meal,45,25,1,Cash
+1064,1,Thu,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1065,1,Fri,After school,7,Juice,Drink,20,8,1,Cash
+1066,1,Mon,Lunch,9,Noodle Soup,Meal,40,22,1,Cash
+1067,1,Tue,Break,7,Cookie,Snack,15,6,2,Cash
+1068,1,Wed,After school,11,Fruit Cup,Snack,25,12,3,Card
+1069,1,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1070,1,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1071,2,Mon,After school,8,Water,Drink,10,4,1,Cash
+1072,2,Tue,Break,9,Juice,Drink,20,8,3,Card
+1073,2,Wed,After school,11,Water,Drink,10,4,2,Cash
+1074,2,Thu,Lunch,7,Sandwich,Snack,35,20,1,Card
+1075,2,Fri,Lunch,11,Sandwich,Snack,35,20,1,Cash
+1076,2,Mon,Lunch,9,Sandwich,Snack,35,20,3,Cash
+1077,2,Tue,Lunch,9,Juice,Drink,20,8,3,Card
+1078,2,Wed,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1079,2,Thu,Break,10,Cookie,Snack,15,6,3,Card
+1080,2,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1081,2,Mon,Break,11,Fruit Cup,Snack,25,12,3,Cash
+1082,2,Tue,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1083,2,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1084,2,Thu,Lunch,7,Water,Drink,10,4,1,Cash
+1085,2,Fri,Break,8,Cookie,Snack,15,6,1,Card
+1086,2,Mon,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1087,2,Tue,Lunch,7,Juice,Drink,20,8,2,Cash
+1088,2,Wed,Lunch,10,Fried Rice,Meal,45,25,1,Cash
+1089,2,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1090,2,Fri,Lunch,8,Noodle Soup,Meal,40,22,1,Cash
+1091,2,Mon,Lunch,8,Fried Rice,Meal,45,25,1,Cash
+1092,2,Tue,Lunch,8,Fried Rice,Meal,45,25,1,Card
+1093,2,Wed,After school,8,Water,Drink,10,4,1,Card
+1094,2,Thu,After school,8,Water,Drink,10,4,1,Card
+1095,2,Fri,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1096,2,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1097,2,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1098,2,Wed,Lunch,11,Water,Drink,10,4,2,Cash
+1099,2,Thu,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1100,2,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1101,2,Mon,Break,8,Water,Drink,10,4,3,Cash
+1102,2,Tue,Break,7,Cookie,Snack,15,6,2,Card
+1103,2,Wed,Break,10,Fruit Cup,Snack,25,12,1,Card
+1104,2,Thu,Lunch,7,Sandwich,Snack,35,20,1,Card
+1105,2,Fri,Lunch,9,Sandwich,Snack,35,20,1,Card
+1106,2,Mon,Break,11,Water,Drink,10,4,1,Card
+1107,2,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1108,2,Wed,Lunch,9,Juice,Drink,20,8,1,Cash
+1109,2,Thu,Lunch,8,Juice,Drink,20,8,1,Cash
+1110,2,Fri,After school,9,Water,Drink,10,4,2,Card
+1111,2,Mon,Lunch,7,Juice,Drink,20,8,1,Card
+1112,2,Tue,After school,11,Cookie,Snack,15,6,1,Cash
+1113,2,Wed,Break,8,Juice,Drink,20,8,1,Card
+1114,2,Thu,Lunch,10,Sandwich,Snack,35,20,2,Cash
+1115,2,Fri,After school,7,Cookie,Snack,15,6,1,Card
+1116,2,Mon,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1117,2,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1118,2,Wed,Lunch,11,Noodle Soup,Meal,40,22,1,Cash
+1119,2,Thu,Lunch,7,Sandwich,Snack,35,20,2,Card
+1120,2,Fri,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1121,2,Mon,Lunch,8,Juice,Drink,20,8,1,Card
+1122,2,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1123,2,Wed,Lunch,9,Noodle Soup,Meal,40,22,1,Card
+1124,2,Thu,Break,9,Juice,Drink,20,8,2,Card
+1125,2,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1126,2,Mon,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1127,2,Tue,Lunch,11,Water,Drink,10,4,3,Card
+1128,2,Wed,After school,10,Water,Drink,10,4,1,Cash
+1129,2,Thu,Break,7,Sandwich,Snack,35,20,2,Card
+1130,2,Fri,After school,8,Juice,Drink,20,8,1,Cash
+1131,2,Mon,Lunch,8,Juice,Drink,20,8,1,Card
+1132,2,Tue,Lunch,8,Sandwich,Snack,35,20,1,Card
+1133,2,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1134,2,Thu,Lunch,8,Water,Drink,10,4,2,Card
+1135,2,Fri,Break,9,Water,Drink,10,4,2,Card
+1136,2,Mon,Break,11,Juice,Drink,20,8,1,Card
+1137,2,Tue,Break,8,Juice,Drink,20,8,2,Card
+1138,2,Wed,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1139,2,Thu,Break,7,Cookie,Snack,15,6,1,Card
+1140,2,Fri,Break,8,Juice,Drink,20,8,2,Card
+1141,3,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1142,3,Tue,Break,7,Water,Drink,10,4,1,Cash
+1143,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1144,3,Thu,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1145,3,Fri,After school,9,Cookie,Snack,15,6,2,Cash
+1146,3,Mon,Break,9,Juice,Drink,20,8,1,Card
+1147,3,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1148,3,Wed,Lunch,9,Juice,Drink,20,8,1,Card
+1149,3,Thu,After school,11,Cookie,Snack,15,6,1,Cash
+1150,3,Fri,Lunch,9,Juice,Drink,20,8,1,Cash
+1151,3,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1152,3,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1153,3,Wed,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1154,3,Thu,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1155,3,Fri,Lunch,9,Sandwich,Snack,35,20,1,Cash
+1156,3,Mon,Lunch,9,Juice,Drink,20,8,1,Cash
+1157,3,Tue,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1158,3,Wed,After school,7,Cookie,Snack,15,6,1,Card
+1159,3,Thu,Break,7,Juice,Drink,20,8,2,Card
+1160,3,Fri,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1161,3,Mon,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1162,3,Tue,Break,10,Cookie,Snack,15,6,1,Cash
+1163,3,Wed,Lunch,10,Mega Meal,Meal,49,55,1,Card
+1164,3,Thu,After school,8,Juice,Drink,20,8,1,Cash
+1165,3,Fri,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1166,3,Mon,Lunch,7,Juice,Drink,20,8,2,Cash
+1167,3,Tue,After school,7,Juice,Drink,20,8,2,Cash
+1168,3,Wed,Lunch,10,Water,Drink,10,4,1,Card
+1169,3,Thu,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1170,3,Fri,Lunch,9,Water,Drink,10,4,1,Card
+1171,3,Mon,Break,8,Water,Drink,10,4,1,Card
+1172,3,Tue,Lunch,11,Fried Rice,Meal,45,25,1,Cash
+1173,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1174,3,Thu,Break,10,Juice,Drink,20,8,1,Card
+1175,3,Fri,Break,8,Sandwich,Snack,35,20,3,Cash
+1176,3,Mon,After school,11,Juice,Drink,20,8,1,Cash
+1177,3,Tue,After school,9,Water,Drink,10,4,2,Card
+1178,3,Wed,After school,10,Cookie,Snack,15,6,3,Cash
+1179,3,Thu,Lunch,11,Juice,Drink,20,8,2,Cash
+1180,3,Fri,Break,8,Sandwich,Snack,35,20,2,Cash
+1181,3,Mon,Lunch,8,Sandwich,Snack,35,20,2,Card
+1182,3,Tue,Break,9,Cookie,Snack,15,6,3,Cash
+1183,3,Wed,Break,11,Cookie,Snack,15,6,1,Card
+1184,3,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1185,3,Fri,Break,8,Cookie,Snack,15,6,1,Cash
+1186,3,Mon,Break,10,Juice,Drink,20,8,1,Cash
+1187,3,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1188,3,Wed,Lunch,7,Sandwich,Snack,35,20,1,Card
+1189,3,Thu,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1190,3,Fri,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1191,3,Mon,After school,7,Juice,Drink,20,8,2,Card
+1192,3,Tue,Lunch,10,Sandwich,Snack,35,20,2,Card
+1193,3,Wed,Lunch,10,Sandwich,Snack,35,20,1,Card
+1194,3,Thu,Break,7,Water,Drink,10,4,2,Cash
+1195,3,Fri,After school,8,Cookie,Snack,15,6,1,Card
+1196,3,Mon,Break,9,Water,Drink,10,4,1,Card
+1197,3,Tue,Break,10,Water,Drink,10,4,1,Cash
+1198,3,Wed,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1199,3,Thu,Break,11,Cookie,Snack,15,6,2,Cash
+1200,3,Fri,Break,10,Cookie,Snack,15,6,1,Cash
+1201,3,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1202,3,Tue,Break,10,Sandwich,Snack,35,20,1,Card
+1203,3,Wed,Break,10,Juice,Drink,20,8,3,Cash
+1204,3,Thu,Lunch,11,Sandwich,Snack,35,20,3,Cash
+1205,3,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1206,3,Mon,Break,9,Juice,Drink,20,8,1,Card
+1207,3,Tue,Lunch,9,Juice,Drink,20,8,2,Card
+1208,3,Wed,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1209,3,Thu,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1210,3,Fri,After school,8,Juice,Drink,20,8,1,Cash
+1211,3,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1212,3,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1213,3,Wed,Break,7,Fruit Cup,Snack,25,12,2,Card
+1214,3,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1215,3,Fri,Break,9,Juice,Drink,20,8,1,Cash
+1216,3,Mon,Break,9,Cookie,Snack,15,6,1,Cash
+1217,3,Tue,Break,11,Water,Drink,10,4,1,Card
+1218,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1219,3,Thu,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1220,3,Fri,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1221,3,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1222,3,Tue,Break,8,Juice,Drink,20,8,1,Cash
+1223,3,Wed,Break,8,Fruit Cup,Snack,25,12,1,Card
+1224,3,Thu,Lunch,11,Water,Drink,10,4,1,Card
+1225,3,Fri,Break,10,Water,Drink,10,4,2,Card
+1226,4,Mon,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1227,4,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1228,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1229,4,Thu,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1230,4,Fri,Lunch,11,Juice,Drink,20,8,1,Cash
+1231,4,Mon,Break,10,Sandwich,Snack,35,20,1,Card
+1232,4,Tue,After school,11,Cookie,Snack,15,6,1,Card
+1233,4,Wed,Break,9,Water,Drink,10,4,1,Cash
+1234,4,Thu,Break,10,Juice,Drink,20,8,3,Card
+1235,4,Fri,Lunch,7,Juice,Drink,20,8,1,Card
+1236,4,Mon,Break,9,Cookie,Snack,15,6,1,Card
+1237,4,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1238,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1239,4,Thu,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1240,4,Fri,After school,10,Fruit Cup,Snack,25,12,1,Cash
+1241,4,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1242,4,Tue,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1243,4,Wed,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1244,4,Thu,Break,7,Juice,Drink,20,8,1,Cash
+1245,4,Fri,After school,9,Fruit Cup,Snack,25,12,2,Card
+1246,4,Mon,Lunch,10,Mega Meal,Meal,49,55,1,Card
+1247,4,Tue,After school,7,Water,Drink,10,4,1,Card
+1248,4,Wed,Break,9,Water,Drink,10,4,1,Cash
+1249,4,Thu,After school,11,Juice,Drink,20,8,3,Cash
+1250,4,Fri,Break,8,Cookie,Snack,15,6,2,Card
+1251,4,Mon,After school,10,Fruit Cup,Snack,25,12,1,Cash
+1252,4,Tue,Break,11,Cookie,Snack,15,6,1,Cash
+1253,4,Wed,Break,9,Sandwich,Snack,35,20,1,Card
+1254,4,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1255,4,Fri,After school,7,Juice,Drink,20,8,3,Card
+1256,4,Mon,Break,10,Cookie,Snack,15,6,1,Cash
+1257,4,Tue,After school,9,Water,Drink,10,4,2,Card
+1258,4,Wed,Lunch,11,Sandwich,Snack,35,20,1,Card
+1259,4,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1260,4,Fri,Lunch,9,Sandwich,Snack,35,20,2,Card
+1261,4,Mon,Lunch,8,Juice,Drink,20,8,2,Card
+1262,4,Tue,Break,7,Juice,Drink,20,8,2,Card
+1263,4,Wed,Break,7,Juice,Drink,20,8,2,Card
+1264,4,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1265,4,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Cash
+1266,4,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1267,4,Tue,Lunch,11,Sandwich,Snack,35,20,2,Cash
+1268,4,Wed,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1269,4,Thu,Break,11,Water,Drink,10,4,1,Card
+1270,4,Fri,Lunch,8,Sandwich,Snack,35,20,3,Card
+1271,4,Mon,Lunch,11,Water,Drink,10,4,1,Card
+1272,4,Tue,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1273,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1274,4,Thu,Lunch,7,Water,Drink,10,4,2,Cash
+1275,4,Fri,After school,11,Cookie,Snack,15,6,1,Card
+1276,4,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1277,4,Tue,After school,11,Cookie,Snack,15,6,1,Card
+1278,4,Wed,After school,9,Juice,Drink,20,8,3,Cash
+1279,4,Thu,After school,8,Juice,Drink,20,8,1,Cash
+1280,4,Fri,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1281,4,Mon,Break,11,Water,Drink,10,4,1,Card
+1282,4,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1283,4,Wed,Lunch,8,Juice,Drink,20,8,1,Card
+1284,4,Thu,Break,9,Fruit Cup,Snack,25,12,1,Card
+1285,4,Fri,Break,9,Juice,Drink,20,8,1,Cash
+1286,4,Mon,Break,7,Fruit Cup,Snack,25,12,1,Cash
+1287,4,Tue,Lunch,8,Sandwich,Snack,35,20,3,Card
+1288,4,Wed,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1289,4,Thu,Lunch,9,Sandwich,Snack,35,20,1,Card
+1290,4,Fri,Lunch,8,Fried Rice,Meal,45,25,1,Card
+1291,4,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1292,4,Tue,Lunch,11,Sandwich,Snack,35,20,1,Card
+1293,4,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1294,4,Thu,Break,9,Juice,Drink,20,8,1,Card
+1295,4,Fri,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1296,4,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1297,4,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Cash
+1298,4,Wed,After school,9,Water,Drink,10,4,1,Cash
+1299,4,Thu,Lunch,9,Noodle Soup,Meal,40,22,1,Cash
+1300,4,Fri,After school,8,Water,Drink,10,4,1,Cash
+1301,4,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1302,4,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1303,4,Wed,Break,8,Fruit Cup,Snack,25,12,2,Card
+1304,4,Thu,Lunch,10,Juice,Drink,20,8,1,Card
+1305,4,Fri,After school,9,Water,Drink,10,4,1,Card
+1306,4,Mon,Lunch,7,Water,Drink,10,4,1,Card
+1307,4,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1308,4,Wed,Break,7,Cookie,Snack,15,6,1,Card
+1309,4,Thu,Break,8,Juice,Drink,20,8,1,Card
+1310,4,Fri,After school,7,Juice,Drink,20,8,3,Cash
+"""
+
+with open("canteen.csv", "w") as file:
+    file.write(canteen_csv)
+
+print("Saved canteen.csv")</code></pre></div>
+<div class="out">Saved canteen.csv</div>
+  </div>
+
+  <h3>The suspects</h3>
+  <p>Four explanations for "busier but poorer". The board updates as you pass each checkpoint.</p>
+  <div class="hyp" id="hyp"></div>
+</section>
+
+<h2 style="font-size:1.4rem;margin-top:30px">Class timer stages</h2>
+<p class="hint-small">Tap a stage to load it into the timer at the top.</p>
+<div class="runsheet" id="runsheet"></div>
+
+<!-- 01 FIRST LOOK -->
+<section class="mission" id="first">
+  <div class="eyebrow"><span class="num">01</span>First look and the groupby machine <span class="mins">5 min</span></div>
+  <h2>Add the two money columns</h2>
+<div class="code"><pre><code>import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("canteen.csv")
+print(df.shape)
+print(df["Item"].value_counts())
+
+df["Revenue"] = df["Price"] * df["Quantity"]
+df["Profit"] = (df["Price"] - df["Cost"]) * df["Quantity"]
+print(df[["Item", "Price", "Cost", "Quantity", "Revenue", "Profit"]].head())</code></pre></div>
+<div class="out">(310, 11)
+Item
+Juice          63
+Cookie         45
+Mega Meal      44
+Water          42
+Sandwich       36
+Noodle Soup    33
+Fried Rice     32
+Fruit Cup      15
+Name: count, dtype: int64
+          Item  Price  Cost  Quantity  Revenue  Profit
+0        Juice     20     8         2       40      24
+1       Cookie     15     6         1       15       9
+2  Noodle Soup     40    22         1       40      18
+3  Noodle Soup     40    22         1       40      18
+4     Sandwich     35    20         2       70      30</div>
+
+  <h3>How groupby works: split, apply, combine</h3>
+  <div class="sac">
+    <div><b>1 · Split</b><span>Put the 310 rows into piles, one pile per Week.</span><code>df.groupby("Week")</code></div>
+    <div><b>2 · Apply</b><span>Pick a column and do a calculation on each pile.</span><code>["Profit"].sum()</code></div>
+    <div><b>3 · Combine</b><span>One answer per pile, in a small new table.</span><code>Week 1: 1315 · Week 2: …</code></div>
+  </div>
+
+  <h3>The groupby machine</h3>
+  <p>Build a summary of the real data. Pick a "then by" column to get a pivot table. The dark strip shows the pandas code. Hover or tap a bar or cell for its value.</p>
+  <div class="lab">
+    <div class="controls">
+      <label for="gBy">Group by<select id="gBy"></select></label>
+      <label for="gThen">Then by<select id="gThen"></select></label>
+      <label for="gVal">Column<select id="gVal"><option>Profit</option><option>Revenue</option><option>Quantity</option><option>OrderID</option></select></label>
+      <label for="gAgg">Calculation<select id="gAgg"><option>sum</option><option>mean</option><option>count</option><option>max</option></select></label>
+      <label for="gSort" class="inline"><input type="checkbox" id="gSort"> sort by value</label>
+    </div>
+    <div class="livecode" id="gCode"></div>
+    <div class="chartbox" id="gChartWrap"><svg id="gSvg" role="img" aria-label="Chart" viewBox="0 0 720 300"></svg><div class="tip" id="gTip" hidden></div></div>
+    <div class="tbl" id="gTableWrap"><table id="gTable"></table></div>
+    <p class="hint-small" id="gNote" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- MISSION 1 -->
+<section class="mission" id="m1">
+  <div class="eyebrow"><span class="num">02</span>Mission 1 · Week by week <span class="mins">15 min</span></div>
+  <h2>Did the canteen really get busier, and poorer?</h2>
+  <p class="lead"><code>.agg()</code> calculates several things for each group at once. Each line reads <code>New_Name=("column", "calculation")</code>.</p>
+
+  <div class="ws" id="ws1">
+    <div class="ws-head"><h3>Worksheet 1 · The weekly summary</h3><span class="ws-tag">CORE TASK · 10 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 1: THE WEEKLY SUMMARY
+# ============================================================
+
+# 1. Orders, revenue and profit for each week
+weekly = df.groupby(______).agg(
+    Orders=("OrderID", ______),
+    Revenue=("Revenue", "sum"),
+    Profit=(______, "sum")
+)
+
+# 2. Profit margin: how many baht of profit from every 100 baht taken
+weekly["Margin_%"] = (weekly["Profit"] / weekly[______] * 100).round(1)
+print(weekly)
+
+# 3. Chart the profit
+plt.bar(weekly.index, weekly["Profit"], color="#2a78d6")
+plt.title("Canteen profit per week")
+plt.xlabel("Week")
+plt.ylabel("Profit (THB)")
+plt.show()
+
+# 4. Is one weekday the problem?
+by_day = df.groupby("Day")["Profit"].______().reindex(["Mon", "Tue", "Wed", "Thu", "Fri"])
+print(by_day)</code></pre></div>
+<div class="out">      Orders  Revenue  Profit  Margin_%
+Week
+1         70     2655    1315      49.5
+2         70     2460    1222      49.7
+3         85     3047     865      28.4
+4         85     3084     936      30.4
+Day
+Mon    781
+Tue    915
+Wed    771
+Thu    963
+Fri    908
+Name: Profit, dtype: int64</div>
+    <figure class="fig"><img alt="Bar chart of profit per week: about 1300 and 1200 in weeks 1 and 2, then about 870 and 940 in weeks 3 and 4" src="data:image/png;base64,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"><figcaption>Your chart should look like this.</figcaption></figure>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>"Week"</code> · <code>"count"</code> · <code>"Profit"</code> · <code>"Revenue"</code> · <code>sum</code></p></div></details>
+    <div class="answer-in checkpoint" id="cp1"><label for="in-cp1" class="hint-small" style="font-weight:700">Checkpoint: which week made the least profit?</label><input id="in-cp1" autocomplete="off" placeholder="Week number"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <div class="note"><strong>Read the margin.</strong> In weeks 1–2, about half of every baht taken was profit. In weeks 3–4 it fell to under a third. The canteen sold <em>more</em> and kept <em>less</em>.</div>
+</section>
+
+<!-- MISSION 2 -->
+<section class="mission" id="m2">
+  <div class="eyebrow"><span class="num">03</span>Mission 2 · Item by item <span class="mins">15 min</span></div>
+  <h2>Which item is losing money?</h2>
+  <p class="lead">Group by <code>Item</code> instead of Week, and sort by profit so the worst item comes first.</p>
+
+  <div class="ws" id="ws2">
+    <div class="ws-head"><h3>Worksheet 2 · The item league table</h3><span class="ws-tag">CORE TASK · 10 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 2: THE ITEM LEAGUE TABLE
+# ============================================================
+
+# 1. Orders, units, revenue and profit for each item, worst profit first
+items = df.groupby(______).agg(
+    Orders=("OrderID", "count"),
+    Units=("Quantity", ______),
+    Revenue=("Revenue", "sum"),
+    Profit=("Profit", "sum")
+).______("Profit")
+print(items)
+
+# 2. Did any supplier put its prices up? (1 = the cost never changed)
+print(df.groupby("Item")["Cost"].______())</code></pre></div>
+<div class="out">             Orders  Units  Revenue  Profit
+Item
+Mega Meal        44     44     2156    -264
+Fruit Cup        15     26      650     338
+Water            42     61      610     366
+Cookie           45     63      945     567
+Noodle Soup      33     33     1320     594
+Fried Rice       32     32     1440     640
+Sandwich         36     63     2205     945
+Juice            63     96     1920    1152
+
+Item
+Cookie         1
+Fried Rice     1
+Fruit Cup      1
+Juice          1
+Mega Meal      1
+Noodle Soup    1
+Sandwich       1
+Water          1
+Name: Cost, dtype: int64</div>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>"Item"</code> · <code>"sum"</code> · <code>sort_values</code> · <code>nunique</code> (counts the different values in each group)</p></div></details>
+    <div class="answer-in checkpoint" id="cp2"><label for="in-cp2" class="hint-small" style="font-weight:700">Checkpoint: what is the Mega Meal's total profit (THB)?</label><input id="in-cp2" autocomplete="off" placeholder="e.g. 120"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <div id="q-m2"></div>
+</section>
+
+<!-- MISSION 3 -->
+<section class="mission" id="m3">
+  <div class="eyebrow"><span class="num">04</span>Mission 3 · Pivot table <span class="mins">15 min</span></div>
+  <h2>What happened to the other lunch meals?</h2>
+  <p class="lead">The Mega Meal lost 264 THB, but profit fell by more than that. A <strong>pivot table</strong> groups by two columns at once: items down the side, weeks across the top.</p>
+  <div class="pivot-demo">
+    <code>pd.pivot_table(df, index="Item", columns="Week", values="Profit", aggfunc="sum", fill_value=0)</code>
+    <ul><li><code>index</code> → the rows</li><li><code>columns</code> → the columns</li><li><code>values</code> → what goes in each cell</li><li><code>aggfunc</code> → how to combine it</li><li><code>fill_value=0</code> → put 0 where there's nothing (the Mega Meal in weeks 1–2)</li></ul>
+  </div>
+
+  <div class="ws" id="ws3">
+    <div class="ws-head"><h3>Worksheet 3 · The item × week grid</h3><span class="ws-tag">CORE TASK · 10 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 3: THE ITEM x WEEK GRID
+# ============================================================
+
+# 1. Profit for every item in every week
+table = pd.pivot_table(df, index=______, columns=______, values="Profit",
+                       aggfunc=______, fill_value=0)
+print(table)
+
+# 2. Chart just the three lunch meals
+meals = table.loc[["Fried Rice", "Noodle Soup", "Mega Meal"]]
+meals.T.plot(kind="bar", rot=0, color=["#2a78d6", "#eb6834", "#1baf7a"])
+plt.title("Profit from lunch meals per week")
+plt.xlabel("Week")
+plt.ylabel("Profit (THB)")
+plt.axhline(0, color="black", linewidth=1)
+plt.ylim(-200, 400)
+plt.show()
+
+# 3. When do students buy the Mega Meal?
+mega = df.loc[df["Item"] == ______]
+print(mega["Time_Slot"].______())</code></pre></div>
+<div class="out">Week           1    2    3    4
+Item
+Cookie       198   90  180   99
+Fried Rice   200  240  100  100
+Fruit Cup    143   52   39  104
+Juice        204  264  324  360
+Mega Meal      0    0 -138 -126
+Noodle Soup  234  234   36   90
+Sandwich     270  210  240  225
+Water         66  132   84   84
+Time_Slot
+Lunch    44
+Name: count, dtype: int64</div>
+    <figure class="fig"><img alt="Grouped bars per week: Fried Rice and Noodle Soup around 200 to 240 in weeks 1 and 2, falling to 36 to 100 in weeks 3 and 4, while Mega Meal bars go below zero" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAkAAAAFECAYAAADP44G9AAAAOnRFWHRTb2Z0d2FyZQBNYXRwbG90bGliIHZlcnNpb24zLjExLjIsIGh0dHBzOi8vbWF0cGxvdGxpYi5vcmcvgI3uAAAAAAlwSFlzAAAN1wAADdcBQiibeAAAQD9JREFUeF7t3QmYjeX/x/Gvfc2+U0hEliRrKTulvQhZEiKVSFqsoSS0oV2h0IZKpbSKImtok12yVGQn+/lfn/t3Ped/ZuYMY+YM58zzfl3XuZo5z3Oe9ej5zvf+3vedLhAIBAwAAMBH0vvoXAEAABwCIAAA4DsEQAAAwHcIgAAAgO8QAAEAAN8hAAIAAL5DAAQAAHyHAAgAAPgOARAAAPAdAiAAAOA7BEAAAMB3CIAAAIDvEAABAADfIQACAAC+QwAEAAB8J6PvzhiIUvv377cvvvjCHd11111nJ06csO3bt1uJEiVO+4i//fZb27Jli9WvX9+KFy9+2p8HgLSODBCQBM2aNbPSpUsHX5dddpndd9999s8//yTh06e2c+dOq1y5srVt29YeffRRy5Ahg9v+BRdcYIcOHXIb2LVrl+3YseOUG+vQoYM1aNDAHnnkEdu4ceMp109tb731ltWsWTO1d5PAyy+/bI0bNz7j+02uatWq2bvvvpvcj/uC/h0+//zzvjhXpD4yQEASbN261SpUqGC33367BQIB9/trr71m77//vv3222+WK1euJGwlcZ9//rlt2rTJvbyMTa9evVwGJ2vWrO6DDz30kG3evNk+++yzRDd04MABmzJlir300kt21113peiYImXfvn32559/RmpzSbZnzx6XBYsVukbKAiJx+nen+wpEAhkgIIkuvPBCa9WqlbVu3dp69+5t33//ve3du9def/11t4Xdu3fb+vXr3c96mC1dujTOlrdt22ZLliyxgwcPBt9XMLVq1SpbvXq15cuXzz0A//jjD7e8cOHCVrt2bffzhg0b3Pa1XOuHewgoOFq2bJlrOsubN69b79ixY3bkyJHgzzpeNY+F0nuLFi0Km11SQKask45z+fLlcdbRsXz33Xf2999/J/EK/o+2qaa9UPrdO29Zt26dOy5ZuXKl/f777+4YwtFDccGCBS6Llhgt0zkqGDsZ7XPt2rVuFZ3XTz/9FOde6RqsWLEi7CZ0fGvWrHHrHD58OOw6el/fAQXNSaHr8sMPP7jrcTJHjx5191j/1TkuXLjwpNlJZS61jr5ToZRt1HaOHz/uls2dOzfsbvV9VUbSo+9c/O+l973777//4qync//ll1/cdzMcHYOukb7zSaH7pe8+cNoCAE6pUqVKgV69eiVYr0aNGoFu3bq5919++eVAqVKlAn369NGTOlC/fn33/rZt2wKNGjVy72XOnDmQKVOmwLBhwwInTpwIHDp0KJA1a9ZAxowZ3XL9fNlll7nPPfnkk4Hy5cu7n6tUqRLIkCFDIH369G6dCRMmJDiW6667LpAlS5bgfrTe5s2bA7///rt777nnnnP71s9y5MgRd07p0qVzx6X3W7VqFdizZ09w23Xr1g307t07ULNmzUCOHDnccU6ZMiUwbty4QM6cOd3ntJ+pU6cmeg11XYoUKRJnm7pGoR555JFA9erVg2+VKFEi8Oyzz7rz1vZ1bA0bNnTXy7N169ZAgwYN3DKdl869X79+weXe9XviiSfcMl27vHnzBr766qtEj3XixImBQoUKuX2fc845bttNmzZ117F06dLunPXeTTfd5O6f58cffwyULVvW3SPtq1ixYoHPPvssuFzXunPnzu56ZcuWzW2jVq1agV27dgXXKVCgQOC1114L/v7QQw+5650nTx63/i233BJnn6HWrl3r1nnzzTcDuXPnDt7PDh06BP7777/gqjt37nTfE62bPXt2t97QoUODy5csWeKWjR492u1b5xuOvg/du3cPLpo3b5773MMPPxx8b/r06e567Nixw703Z84cd120T227TJkygfnz58fZ/PPPP+/ut47Nu+f69+PRv8PHH388+Lt+1vkuXrw40XsKJIYMEJBM+gtXWYvQImVlfvSXs/7CVrOWdOzY0WVO9Fe8sj/vvPOOPf74466pKkuWLO4vZNU1FClSxP08b968BEekrMMdd9xhTZs2detom/F99NFHwSyK/nLXeqEF0FOnTnUZDa+m6Omnn7Y33njDvvrqK7euMheLFy922a1QqktRlkvnNXjwYLv33ntt4sSJLvOiDMUtt9xiffr0SeZVTNzo0aNdM6OO7csvv7RvvvnGxo8fH/xA+/btXSZMWTdlPbTuk08+aW+++WZwHWURlNXR8n///dfKlStn99xzz0mPVeepfWrbylYoA1O9enW3XW1rxowZ9sEHH9jXX3/ttqN7eu2117p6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CZ7D0SxmAqCffvop2IMrT548rkfY008/bd9//701atTI9f5SSs4rGlOEqwBHNUOKWNU1Xmk9fVFkyZIl7gunzBEAAGeCalnj1wCdiko4VLbRs2fPOKvqeaYgSH/Qq0XDC6h27tx50k3q+amOQRoWRgXPCogUmIVSdkq1RMpMhaNjUrZHzW6exx57LFiXFAtipgZIWZ/bbrstOMaPCrXU4+uCCy5w11kFYSpsViZI3dsHDRrkqugV4OjLduutt7qeY/qSKLLVjVIvMgAAopkyL8q4qLZVgZC6x8+aNcsFG169q4IYUT3Pp59+mqTT0bAyAwYMsH79+rlnZyg106nuaPr06cG3VWf08ssvu991TOp5rePRS8GS6o+85r1YEDMB0LPPPuuKmpXuU81OixYt7JVXXnFZHNFNVA2QMkEFCxZ0qbkRI0YE74E+r2JoLVcbq9pPH3rooVi4RwAAH2vevLlddtllLtvSpUsXq1GjhmueUm2rnonq7ayiaP3R7wVISaVxgdSLTOUl8Wn4GdXcqte1msJUD6RjESURFGipdqh9+/auQFqtM7EkXUBnHkP++usv1xaq9k6vC2AotWkqAxSusFlUba/UneqGToea02LsUgGALyh7sW7dOtecE61lDfoDXj2o6tevn6Cbup5paspSkOPRjAeq09FghR5lgRT4qCu9BgMOtXLlSlcGooyQkgDqAOR1oQ/lFU6rt5lnzZo1rhlNgZV6Wev5qvpZ0fvqjq8aHwU7oR2KdE4qQ1EzmTJCp/tcPR2nusfJeUbHXAB0tiTn4gIAUt+pHo6Ifae6x8l5RsdMExgAAECkEAABAADfIQACAAC+QwAEAAB8hwAIAAD4DgEQAADwHQIgAADgOwRAAADAdwiAAACA7xAAAQAA3yEAAgAglWm+rKefftp+/vnnOHvSHFt6/+DBgxE/As0HpknD5d9//7UXX3wxWfs4ceKETZs2zfr27esmGV+9enWythNtmAssiZIzzwgAIPUlNk/Uju41Un3nBV5anKR9/PHHH1aqVCmrWLGi/fjjj8FJWzURqmZR10TfhQsXTtK2kkqTo9544432559/uslWNRGrJgw/HZpcXDO9b9682a699lq3rU8++cSmTJli119//elsKkWYCwwAgBilmeqLFi3qsigno6Djl19+cZmWQCCQYFVlczRru4Kn+JRRUuCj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"><figcaption>Your chart should look like this. <code>.T</code> flips the table so the weeks run along the bottom.</figcaption></figure>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>"Item"</code> · <code>"Week"</code> · <code>"sum"</code> · <code>"Mega Meal"</code> · <code>value_counts</code></p></div></details>
+    <div class="answer-in checkpoint" id="cp3"><label for="in-cp3" class="hint-small" style="font-weight:700">Checkpoint: combined profit from Fried Rice and Noodle Soup in weeks 3 and 4 (THB)?</label><input id="in-cp3" autocomplete="off" placeholder="Add four cells"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <div class="note warn"><strong>Two problems, not one.</strong> Every Mega Meal loses 6 THB. Worse, students who used to buy Fried Rice (20 THB profit each) or Noodle Soup (18 THB) now buy the Mega Meal instead. In weeks 1–2 those two meals made 908 THB. In weeks 3–4: 326.</div>
+</section>
+
+<!-- MISSION 4 -->
+<section class="mission" id="m4">
+  <div class="eyebrow"><span class="num">05</span>Mission 4 · What if? <span class="mins">10 min</span></div>
+  <h2>Test a new price before the manager changes it</h2>
+  <p class="lead">Each Mega Meal costs the canteen 55 THB to make. What if it sold for 65 THB? Make a <code>New_Price</code> column, change only the Mega Meal rows, and compare.</p>
+
+  <div class="ws" id="ws4">
+    <div class="ws-head"><h3>Worksheet 4 · The price test</h3><span class="ws-tag">CORE TASK · 8 min</span></div>
+<div class="code"><pre><code># ============================================================
+# WORKSHEET 4: THE PRICE TEST
+# ============================================================
+
+new_price = 65
+
+# 1. Copy the prices, then change only the Mega Meal rows
+df["New_Price"] = df[______]
+df.loc[df["Item"] == "Mega Meal", ______] = new_price
+
+# 2. Profit with the new price
+df["New_Profit"] = (df["New_Price"] - df[______]) * df["Quantity"]
+
+# 3. Compare old and new profit for each week
+compare = df.groupby("Week")[["Profit", ______]].sum()
+print(compare)
+
+compare.plot(kind="bar", rot=0, color=["#eb6834", "#2a78d6"])
+plt.title("Weekly profit: Mega Meal at 49 vs 65 THB")
+plt.xlabel("Week")
+plt.ylabel("Profit (THB)")
+plt.ylim(0, 1700)
+plt.show()</code></pre></div>
+<div class="out">      Profit  New_Profit
+Week
+1       1315        1315
+2       1222        1222
+3        865        1233
+4        936        1272</div>
+    <figure class="fig"><img alt="Paired bars per week: weeks 1 and 2 unchanged; in weeks 3 and 4 the new profit at 65 baht is about 1230 to 1270, back near weeks 1 and 2" src="data:image/png;base64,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AfS9e/f0CCOrsWTJEilTpox1jzgRERF5dxdYxowZpUaNGuLv7y/NmzeXdevWyePHj6VevXo89MH44Ycf2D4WwWNtDTzO1sFjHXoRbF5e7IF6n0mTJsmuXbskffr00q5dO4kbN27oW4iIiIi8jtcHQERERESBeXUNEBEREZEzDICIiIjIchgAERERkeUwACIiIiLLYQBEdi9evJAePXrodZICX0CSvAduEly/fn3JkSOHNGjQQM6ePes9O0cOcD/EChUqSM6cOaV169Zy48YNtpCXW7x4sf4P5991yBgAkcI/xoIFC8rp06dl48aN8uTJE7aMF8J1sEqVKqU3CB49erTEjx9fnz99+tQL99batm3bptc8q1KliowcOVJu3rwpNWvWtHajeLlbt25Jp06dZPPmzfLo0SMv31v3efW9wCj0cIuQpk2bSvv27SVy5MihfyOFK8eOHZOkSZPqCTFixIhSqFAhWbBggRw4cEAKFCgQrvaFgvfw4UP55ZdfpHbt2jojjrufn58Gu9GjR2fzeaGuXbtKy5YtZdy4cV64d2GPARCp3Llz64O8W548eWTnzp32ncQ3xrt370qSJEm8e8ctqHz58va9Nm4DlCtXLgY/Xgq3fdq9e7de+JcBUOgwACKyKFwlvUWLFtKsWTNJnTq1RVvB+w0fPlx++ukniRYtmuzYscP7d9iCkNVr27atTJkyRaJGjWrBFng3DICILKpLly6aAVq4cKFFW8Aa0AWWLl06WbRokdYDbd++XaJEiWKNnbeIfv36SbFixfRBocciaCIL6t+/v94ceOXKlewS8XIpUqTQwGf27Nny6tUr2bBhg5fvsbVcuHBBhg0bpkFtnz599IHBDmPHjtUuMXKNGSAiixk/frzMmDFDtm7dqqPByDs1b95cd2zq1Kn6EyM7kfHz8eH3Xm+CQSu4fAm9Pd4MlYLAH9SRI0d0xAh5ly1btkjx4sUlf/78kipVKvvONW7c2KFolsK/gwcPSsmSJSVLlizaBbZ69Wod6PDbb78xCPJyiRIl0qLo7Nmze/meuocZIApi5syZHBXkpdAdgq6QwNKkSeOle2xdOPnhopfo5kTmBxe9REBE3m/ChAmSMmVK799RNzEDRERERJbDzmAiIiKyHAZAREREZDkMgIiIiMhyGAARERGR5TAAIiIiIsthAERERESWwwCIiIiILIcBEBEREVkOAyAiIiKyHAZARBRunDp1Sjp27Oiwvf/++6+0bNlSTp486fB6586d5dixY++8b7iX0qRJk975/UTk2RgAEVG4kTRpUvnll1/0HleG33//Xe9ft3z5cvtr58+flzFjxrh1T7ujR4/Kpk2bwk3bENHbYQBEROFGzJgxpWDBgrJx40b7Nm/YsEFq166tPw2YnidPHokXL56+dO7cOZkzZ47eEf3169cO+3vv3j1ZtmyZLFy4UO7eveuyLU6cOCErVqwIN21FRMFjAERE4UrZsmXtAdCrV69k8+bN2t21bds2ef78ue4LMjeYDxD4FCpUSP766y8ZMGCAFC5cWF68eKHTjh8/rndNnzdvnixdulQyZcqkmZ/ADh06pHdSjxYtWrhqKyJyjQEQEYUrCGwQ4NhsNvnnn38kceLEkjt3bkmVKpXs3LnTIQB6+PChdOjQQTM3U6ZM0SAJwc/kyZN1vm7dukmrVq00+zN//nxp1qyZ9OjRw6E9ECRVqFBB64GMoIqIwr9I4X8XiMhKcuXKpd1YR44c0W6vMmXK6O4jOEHhcrJkyTTwyZcvn+zatUsDpTVr1ugDYseOLXv27NHft2zZIunSpZOBAwfq89u3b9unwdmzZ6V06dKaYapUqZKVmpnI6zEDREThio+PjwYlyOYggMHvgEBo69at+hq6qyJFiiTPnj2T6NGja+2Q8ahWrZpUr15dgyhkg1AnZExDF1jPnj3t7XH69GnN/qDwOrj6ICIKf5gBIqJwB9keZH+QySlRooRuf/HixaVBgwZa62N0VWXJkkUeP34s9erVk08++UTn2717tyRPnlwiRowoWbNmlcyZM2sRNaBYGkXRhnLlyml3WY0aNaRhw4aycuVKiRAhQrhrLyIKihkgIgp3kO357bff5PPPP5c4ceLo9seIEUNy5MghixcvtgdAqA9q3769ZokmTJgg33//vWZ0jCBn8ODBel2hQYMGyahRo3S5CJACwzB7dIf17ds33LUVETkXwYYOciKicGbkyJGSMWNG8ff3t285aoAOHDigxc1myNygcDpJkiRSuXJl8fPzs09GLdGiRYvk5cuXGgAZGaW///5brly5ot1lgAstLlmyRAMmdJkRUfjGAIiIiIgsh11gREREZDkMgIiIiMhyGAARERGR5TAAIiIiIsthAERERESWwwCIiIiILIcBEBEREVkOAyAiIiKyHAZAREREZDkMgIiIiMhyGAARERGR5TAAIiIiIsthAERERESWwwCIiIiILIcBEBEREVnO/wM4tN2g93tlcgAAAABJRU5ErkJggg=="><figcaption>Your chart should look like this.</figcaption></figure>
+    <details class="hint-gate"><summary>Stuck? Show the pieces</summary><div class="inner"><p><code>"Price"</code> · <code>"New_Price"</code> · <code>"Cost"</code> · <code>"New_Profit"</code></p></div></details>
+    <div class="answer-in checkpoint" id="cp4"><label for="in-cp4" class="hint-small" style="font-weight:700">Checkpoint: total New_Profit for weeks 3 and 4 together (THB)?</label><input id="in-cp4" autocomplete="off" placeholder="Number"><button class="btn ghost" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+  </div>
+  <p class="hint-small">This assumes the same number of students still buy the Mega Meal at 65 THB. A higher price might sell fewer. Mention that in your verdict.</p>
+</section>
+
+<!-- VERDICT -->
+<section class="mission" id="verdict">
+  <div class="eyebrow"><span class="num">06</span>Verdict <span class="mins">5 min</span></div>
+  <h2>What should the manager do?</h2>
+  <div class="grid2">
+    <div class="panel"><h4>Why did profit fall?</h4><div class="opts" id="vWho"></div></div>
+    <div class="panel"><h4>What should the canteen do?</h4><div class="opts" id="vWhat"></div></div>
+  </div>
+  <div class="row"><button class="btn" id="vBtn" type="button">Give the verdict · 100 XP</button><span class="fb" id="vFb" aria-live="polite"></span></div>
+  <div id="closed" class="closed" hidden><span class="stamp big">CASE CLOSED</span><p>Orders and revenue rose in weeks 3–4 because the Mega Meal was popular. But it costs 55 THB to make and sells for 49, so all 44 sold lost 264 THB. It also replaced Fried Rice and Noodle Soup at lunch, whose profit fell from 908 to 326 THB. Costs didn't change and no weekday stood out. At 65 THB, weeks 3–4 profit rises from 1,801 to 2,505 THB, back to the level of weeks 1–2.</p><p class="hint-small">Debrief: is "make more sales" always good business? What else could the manager change instead of the price?</p></div>
+</section>
+
+<!-- ARENA -->
+<section class="mission" id="arena">
+  <div class="eyebrow"><span class="num">07</span>Groupby arena <span class="mins">15 min</span></div>
+  <h2>Choose it, predict it, answer it</h2>
+  <h3>Round 1 · Choose the method <span class="xp">20 XP each</span></h3>
+  <div id="r1"></div>
+  <h3>Round 2 · Predict and fix <span class="xp">30 XP each</span></h3>
+  <div id="r2"></div>
+  <h3>Round 3 · Answer with code <span class="xp">Bronze 30 · Silver 50 · Gold 80 · hints halve XP</span></h3>
+  <div class="grid3" id="r3"></div>
+</section>
+
+<!-- EXIT -->
+<section class="mission" id="exit">
+  <div class="eyebrow"><span class="num">08</span>Exit ticket <span class="mins">5 min</span></div>
+  <h2>Debrief</h2>
+  <form id="quiz"></form>
+  <div class="row"><button class="btn" form="quiz" type="submit">Check answers</button><button class="btn ghost" id="quizReset" type="button">Try again</button><span id="quizScore" class="fb" aria-live="polite"></span></div>
+  <div class="panel" style="margin-top:18px"><h4>Homework · The weekly report function</h4>
+    <p>Write <code>canteen_report(data, week)</code> that returns a dictionary with the week's number of orders, revenue, profit, best item (highest profit) and worst item (lowest profit). Loop over weeks 1–4 and print one line each. Then write two sentences to the manager about what changed.</p>
+    <p class="hint-small" style="margin-bottom:0">Expected for week 3: <code>{'week': 3, 'orders': 85, 'revenue': 3047, 'profit': 865, 'best_item': 'Juice', 'worst_item': 'Mega Meal'}</code>. Tip: <code>.idxmax()</code> gives the label of the biggest value.</p></div>
+  <div class="row"><button class="btn ghost" id="resetAll" type="button">Reset my XP and answers</button><span id="resetMsg" class="hint-small" aria-live="polite"></span></div>
+</section>
+</div>
+
+<footer>Data Detective Agency · Case 5 · all data is fictional</footer>
+
+<script>
+(function(){
+"use strict";
+const KEY="dda-case5-v1";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.xp=S.xp||{};S.hint=S.hint||{};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- data ---------- */
+const CSV=`OrderID,Week,Day,Time_Slot,Year_Group,Item,Category,Price,Cost,Quantity,Payment
+1001,1,Mon,Lunch,11,Juice,Drink,20,8,2,Card
+1002,1,Tue,After school,8,Cookie,Snack,15,6,1,Cash
+1003,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1004,1,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1005,1,Fri,Lunch,11,Sandwich,Snack,35,20,2,Cash
+1006,1,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1007,1,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1008,1,Wed,Break,9,Juice,Drink,20,8,2,Card
+1009,1,Thu,Break,11,Sandwich,Snack,35,20,2,Cash
+1010,1,Fri,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1011,1,Mon,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1012,1,Tue,Lunch,7,Juice,Drink,20,8,1,Card
+1013,1,Wed,After school,10,Juice,Drink,20,8,2,Card
+1014,1,Thu,Lunch,8,Juice,Drink,20,8,1,Card
+1015,1,Fri,Lunch,10,Sandwich,Snack,35,20,1,Card
+1016,1,Mon,Break,7,Fruit Cup,Snack,25,12,1,Cash
+1017,1,Tue,Break,11,Cookie,Snack,15,6,2,Card
+1018,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1019,1,Thu,Break,11,Fruit Cup,Snack,25,12,2,Card
+1020,1,Fri,Lunch,11,Sandwich,Snack,35,20,1,Cash
+1021,1,Mon,Break,9,Cookie,Snack,15,6,2,Cash
+1022,1,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1023,1,Wed,Break,11,Fruit Cup,Snack,25,12,2,Card
+1024,1,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1025,1,Fri,Lunch,9,Water,Drink,10,4,2,Card
+1026,1,Mon,Break,11,Cookie,Snack,15,6,3,Cash
+1027,1,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1028,1,Wed,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1029,1,Thu,Break,11,Juice,Drink,20,8,1,Cash
+1030,1,Fri,After school,8,Cookie,Snack,15,6,1,Cash
+1031,1,Mon,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1032,1,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1033,1,Wed,Break,8,Cookie,Snack,15,6,1,Cash
+1034,1,Thu,Break,8,Sandwich,Snack,35,20,3,Cash
+1035,1,Fri,Lunch,11,Water,Drink,10,4,1,Cash
+1036,1,Mon,Lunch,9,Sandwich,Snack,35,20,3,Card
+1037,1,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1038,1,Wed,Break,7,Cookie,Snack,15,6,1,Cash
+1039,1,Thu,After school,8,Water,Drink,10,4,3,Card
+1040,1,Fri,Lunch,7,Juice,Drink,20,8,1,Cash
+1041,1,Mon,After school,11,Cookie,Snack,15,6,2,Card
+1042,1,Tue,Break,7,Cookie,Snack,15,6,2,Cash
+1043,1,Wed,After school,9,Juice,Drink,20,8,2,Card
+1044,1,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Cash
+1045,1,Fri,Break,11,Cookie,Snack,15,6,1,Cash
+1046,1,Mon,Break,11,Juice,Drink,20,8,1,Cash
+1047,1,Tue,Lunch,8,Sandwich,Snack,35,20,1,Card
+1048,1,Wed,After school,10,Juice,Drink,20,8,1,Card
+1049,1,Thu,Break,10,Water,Drink,10,4,2,Card
+1050,1,Fri,Break,8,Juice,Drink,20,8,1,Card
+1051,1,Mon,Lunch,7,Sandwich,Snack,35,20,3,Card
+1052,1,Tue,Break,10,Fruit Cup,Snack,25,12,3,Cash
+1053,1,Wed,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1054,1,Thu,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1055,1,Fri,Break,11,Cookie,Snack,15,6,2,Card
+1056,1,Mon,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1057,1,Tue,Lunch,7,Juice,Drink,20,8,1,Cash
+1058,1,Wed,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1059,1,Thu,Lunch,9,Water,Drink,10,4,2,Card
+1060,1,Fri,Lunch,8,Sandwich,Snack,35,20,2,Card
+1061,1,Mon,Break,8,Cookie,Snack,15,6,1,Cash
+1062,1,Tue,Lunch,11,Water,Drink,10,4,1,Cash
+1063,1,Wed,Lunch,8,Fried Rice,Meal,45,25,1,Cash
+1064,1,Thu,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1065,1,Fri,After school,7,Juice,Drink,20,8,1,Cash
+1066,1,Mon,Lunch,9,Noodle Soup,Meal,40,22,1,Cash
+1067,1,Tue,Break,7,Cookie,Snack,15,6,2,Cash
+1068,1,Wed,After school,11,Fruit Cup,Snack,25,12,3,Card
+1069,1,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1070,1,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1071,2,Mon,After school,8,Water,Drink,10,4,1,Cash
+1072,2,Tue,Break,9,Juice,Drink,20,8,3,Card
+1073,2,Wed,After school,11,Water,Drink,10,4,2,Cash
+1074,2,Thu,Lunch,7,Sandwich,Snack,35,20,1,Card
+1075,2,Fri,Lunch,11,Sandwich,Snack,35,20,1,Cash
+1076,2,Mon,Lunch,9,Sandwich,Snack,35,20,3,Cash
+1077,2,Tue,Lunch,9,Juice,Drink,20,8,3,Card
+1078,2,Wed,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1079,2,Thu,Break,10,Cookie,Snack,15,6,3,Card
+1080,2,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1081,2,Mon,Break,11,Fruit Cup,Snack,25,12,3,Cash
+1082,2,Tue,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1083,2,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1084,2,Thu,Lunch,7,Water,Drink,10,4,1,Cash
+1085,2,Fri,Break,8,Cookie,Snack,15,6,1,Card
+1086,2,Mon,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1087,2,Tue,Lunch,7,Juice,Drink,20,8,2,Cash
+1088,2,Wed,Lunch,10,Fried Rice,Meal,45,25,1,Cash
+1089,2,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1090,2,Fri,Lunch,8,Noodle Soup,Meal,40,22,1,Cash
+1091,2,Mon,Lunch,8,Fried Rice,Meal,45,25,1,Cash
+1092,2,Tue,Lunch,8,Fried Rice,Meal,45,25,1,Card
+1093,2,Wed,After school,8,Water,Drink,10,4,1,Card
+1094,2,Thu,After school,8,Water,Drink,10,4,1,Card
+1095,2,Fri,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1096,2,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1097,2,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1098,2,Wed,Lunch,11,Water,Drink,10,4,2,Cash
+1099,2,Thu,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1100,2,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Card
+1101,2,Mon,Break,8,Water,Drink,10,4,3,Cash
+1102,2,Tue,Break,7,Cookie,Snack,15,6,2,Card
+1103,2,Wed,Break,10,Fruit Cup,Snack,25,12,1,Card
+1104,2,Thu,Lunch,7,Sandwich,Snack,35,20,1,Card
+1105,2,Fri,Lunch,9,Sandwich,Snack,35,20,1,Card
+1106,2,Mon,Break,11,Water,Drink,10,4,1,Card
+1107,2,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1108,2,Wed,Lunch,9,Juice,Drink,20,8,1,Cash
+1109,2,Thu,Lunch,8,Juice,Drink,20,8,1,Cash
+1110,2,Fri,After school,9,Water,Drink,10,4,2,Card
+1111,2,Mon,Lunch,7,Juice,Drink,20,8,1,Card
+1112,2,Tue,After school,11,Cookie,Snack,15,6,1,Cash
+1113,2,Wed,Break,8,Juice,Drink,20,8,1,Card
+1114,2,Thu,Lunch,10,Sandwich,Snack,35,20,2,Cash
+1115,2,Fri,After school,7,Cookie,Snack,15,6,1,Card
+1116,2,Mon,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1117,2,Tue,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1118,2,Wed,Lunch,11,Noodle Soup,Meal,40,22,1,Cash
+1119,2,Thu,Lunch,7,Sandwich,Snack,35,20,2,Card
+1120,2,Fri,Lunch,7,Noodle Soup,Meal,40,22,1,Cash
+1121,2,Mon,Lunch,8,Juice,Drink,20,8,1,Card
+1122,2,Tue,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1123,2,Wed,Lunch,9,Noodle Soup,Meal,40,22,1,Card
+1124,2,Thu,Break,9,Juice,Drink,20,8,2,Card
+1125,2,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1126,2,Mon,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1127,2,Tue,Lunch,11,Water,Drink,10,4,3,Card
+1128,2,Wed,After school,10,Water,Drink,10,4,1,Cash
+1129,2,Thu,Break,7,Sandwich,Snack,35,20,2,Card
+1130,2,Fri,After school,8,Juice,Drink,20,8,1,Cash
+1131,2,Mon,Lunch,8,Juice,Drink,20,8,1,Card
+1132,2,Tue,Lunch,8,Sandwich,Snack,35,20,1,Card
+1133,2,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1134,2,Thu,Lunch,8,Water,Drink,10,4,2,Card
+1135,2,Fri,Break,9,Water,Drink,10,4,2,Card
+1136,2,Mon,Break,11,Juice,Drink,20,8,1,Card
+1137,2,Tue,Break,8,Juice,Drink,20,8,2,Card
+1138,2,Wed,Lunch,7,Fried Rice,Meal,45,25,1,Card
+1139,2,Thu,Break,7,Cookie,Snack,15,6,1,Card
+1140,2,Fri,Break,8,Juice,Drink,20,8,2,Card
+1141,3,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1142,3,Tue,Break,7,Water,Drink,10,4,1,Cash
+1143,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1144,3,Thu,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1145,3,Fri,After school,9,Cookie,Snack,15,6,2,Cash
+1146,3,Mon,Break,9,Juice,Drink,20,8,1,Card
+1147,3,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Card
+1148,3,Wed,Lunch,9,Juice,Drink,20,8,1,Card
+1149,3,Thu,After school,11,Cookie,Snack,15,6,1,Cash
+1150,3,Fri,Lunch,9,Juice,Drink,20,8,1,Cash
+1151,3,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1152,3,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1153,3,Wed,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1154,3,Thu,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1155,3,Fri,Lunch,9,Sandwich,Snack,35,20,1,Cash
+1156,3,Mon,Lunch,9,Juice,Drink,20,8,1,Cash
+1157,3,Tue,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1158,3,Wed,After school,7,Cookie,Snack,15,6,1,Card
+1159,3,Thu,Break,7,Juice,Drink,20,8,2,Card
+1160,3,Fri,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1161,3,Mon,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1162,3,Tue,Break,10,Cookie,Snack,15,6,1,Cash
+1163,3,Wed,Lunch,10,Mega Meal,Meal,49,55,1,Card
+1164,3,Thu,After school,8,Juice,Drink,20,8,1,Cash
+1165,3,Fri,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1166,3,Mon,Lunch,7,Juice,Drink,20,8,2,Cash
+1167,3,Tue,After school,7,Juice,Drink,20,8,2,Cash
+1168,3,Wed,Lunch,10,Water,Drink,10,4,1,Card
+1169,3,Thu,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1170,3,Fri,Lunch,9,Water,Drink,10,4,1,Card
+1171,3,Mon,Break,8,Water,Drink,10,4,1,Card
+1172,3,Tue,Lunch,11,Fried Rice,Meal,45,25,1,Cash
+1173,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1174,3,Thu,Break,10,Juice,Drink,20,8,1,Card
+1175,3,Fri,Break,8,Sandwich,Snack,35,20,3,Cash
+1176,3,Mon,After school,11,Juice,Drink,20,8,1,Cash
+1177,3,Tue,After school,9,Water,Drink,10,4,2,Card
+1178,3,Wed,After school,10,Cookie,Snack,15,6,3,Cash
+1179,3,Thu,Lunch,11,Juice,Drink,20,8,2,Cash
+1180,3,Fri,Break,8,Sandwich,Snack,35,20,2,Cash
+1181,3,Mon,Lunch,8,Sandwich,Snack,35,20,2,Card
+1182,3,Tue,Break,9,Cookie,Snack,15,6,3,Cash
+1183,3,Wed,Break,11,Cookie,Snack,15,6,1,Card
+1184,3,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1185,3,Fri,Break,8,Cookie,Snack,15,6,1,Cash
+1186,3,Mon,Break,10,Juice,Drink,20,8,1,Cash
+1187,3,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1188,3,Wed,Lunch,7,Sandwich,Snack,35,20,1,Card
+1189,3,Thu,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1190,3,Fri,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1191,3,Mon,After school,7,Juice,Drink,20,8,2,Card
+1192,3,Tue,Lunch,10,Sandwich,Snack,35,20,2,Card
+1193,3,Wed,Lunch,10,Sandwich,Snack,35,20,1,Card
+1194,3,Thu,Break,7,Water,Drink,10,4,2,Cash
+1195,3,Fri,After school,8,Cookie,Snack,15,6,1,Card
+1196,3,Mon,Break,9,Water,Drink,10,4,1,Card
+1197,3,Tue,Break,10,Water,Drink,10,4,1,Cash
+1198,3,Wed,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1199,3,Thu,Break,11,Cookie,Snack,15,6,2,Cash
+1200,3,Fri,Break,10,Cookie,Snack,15,6,1,Cash
+1201,3,Mon,Break,7,Cookie,Snack,15,6,1,Card
+1202,3,Tue,Break,10,Sandwich,Snack,35,20,1,Card
+1203,3,Wed,Break,10,Juice,Drink,20,8,3,Cash
+1204,3,Thu,Lunch,11,Sandwich,Snack,35,20,3,Cash
+1205,3,Fri,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1206,3,Mon,Break,9,Juice,Drink,20,8,1,Card
+1207,3,Tue,Lunch,9,Juice,Drink,20,8,2,Card
+1208,3,Wed,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1209,3,Thu,Lunch,8,Noodle Soup,Meal,40,22,1,Card
+1210,3,Fri,After school,8,Juice,Drink,20,8,1,Cash
+1211,3,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1212,3,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1213,3,Wed,Break,7,Fruit Cup,Snack,25,12,2,Card
+1214,3,Thu,Lunch,11,Fried Rice,Meal,45,25,1,Card
+1215,3,Fri,Break,9,Juice,Drink,20,8,1,Cash
+1216,3,Mon,Break,9,Cookie,Snack,15,6,1,Cash
+1217,3,Tue,Break,11,Water,Drink,10,4,1,Card
+1218,3,Wed,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1219,3,Thu,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1220,3,Fri,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1221,3,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1222,3,Tue,Break,8,Juice,Drink,20,8,1,Cash
+1223,3,Wed,Break,8,Fruit Cup,Snack,25,12,1,Card
+1224,3,Thu,Lunch,11,Water,Drink,10,4,1,Card
+1225,3,Fri,Break,10,Water,Drink,10,4,2,Card
+1226,4,Mon,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1227,4,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1228,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1229,4,Thu,Lunch,10,Noodle Soup,Meal,40,22,1,Cash
+1230,4,Fri,Lunch,11,Juice,Drink,20,8,1,Cash
+1231,4,Mon,Break,10,Sandwich,Snack,35,20,1,Card
+1232,4,Tue,After school,11,Cookie,Snack,15,6,1,Card
+1233,4,Wed,Break,9,Water,Drink,10,4,1,Cash
+1234,4,Thu,Break,10,Juice,Drink,20,8,3,Card
+1235,4,Fri,Lunch,7,Juice,Drink,20,8,1,Card
+1236,4,Mon,Break,9,Cookie,Snack,15,6,1,Card
+1237,4,Tue,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1238,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1239,4,Thu,Lunch,9,Fried Rice,Meal,45,25,1,Cash
+1240,4,Fri,After school,10,Fruit Cup,Snack,25,12,1,Cash
+1241,4,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1242,4,Tue,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1243,4,Wed,Lunch,11,Mega Meal,Meal,49,55,1,Cash
+1244,4,Thu,Break,7,Juice,Drink,20,8,1,Cash
+1245,4,Fri,After school,9,Fruit Cup,Snack,25,12,2,Card
+1246,4,Mon,Lunch,10,Mega Meal,Meal,49,55,1,Card
+1247,4,Tue,After school,7,Water,Drink,10,4,1,Card
+1248,4,Wed,Break,9,Water,Drink,10,4,1,Cash
+1249,4,Thu,After school,11,Juice,Drink,20,8,3,Cash
+1250,4,Fri,Break,8,Cookie,Snack,15,6,2,Card
+1251,4,Mon,After school,10,Fruit Cup,Snack,25,12,1,Cash
+1252,4,Tue,Break,11,Cookie,Snack,15,6,1,Cash
+1253,4,Wed,Break,9,Sandwich,Snack,35,20,1,Card
+1254,4,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1255,4,Fri,After school,7,Juice,Drink,20,8,3,Card
+1256,4,Mon,Break,10,Cookie,Snack,15,6,1,Cash
+1257,4,Tue,After school,9,Water,Drink,10,4,2,Card
+1258,4,Wed,Lunch,11,Sandwich,Snack,35,20,1,Card
+1259,4,Thu,Lunch,7,Noodle Soup,Meal,40,22,1,Card
+1260,4,Fri,Lunch,9,Sandwich,Snack,35,20,2,Card
+1261,4,Mon,Lunch,8,Juice,Drink,20,8,2,Card
+1262,4,Tue,Break,7,Juice,Drink,20,8,2,Card
+1263,4,Wed,Break,7,Juice,Drink,20,8,2,Card
+1264,4,Thu,Lunch,7,Mega Meal,Meal,49,55,1,Cash
+1265,4,Fri,Lunch,11,Noodle Soup,Meal,40,22,1,Cash
+1266,4,Mon,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1267,4,Tue,Lunch,11,Sandwich,Snack,35,20,2,Cash
+1268,4,Wed,Lunch,11,Mega Meal,Meal,49,55,1,Card
+1269,4,Thu,Break,11,Water,Drink,10,4,1,Card
+1270,4,Fri,Lunch,8,Sandwich,Snack,35,20,3,Card
+1271,4,Mon,Lunch,11,Water,Drink,10,4,1,Card
+1272,4,Tue,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1273,4,Wed,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1274,4,Thu,Lunch,7,Water,Drink,10,4,2,Cash
+1275,4,Fri,After school,11,Cookie,Snack,15,6,1,Card
+1276,4,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1277,4,Tue,After school,11,Cookie,Snack,15,6,1,Card
+1278,4,Wed,After school,9,Juice,Drink,20,8,3,Cash
+1279,4,Thu,After school,8,Juice,Drink,20,8,1,Cash
+1280,4,Fri,Lunch,7,Mega Meal,Meal,49,55,1,Card
+1281,4,Mon,Break,11,Water,Drink,10,4,1,Card
+1282,4,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1283,4,Wed,Lunch,8,Juice,Drink,20,8,1,Card
+1284,4,Thu,Break,9,Fruit Cup,Snack,25,12,1,Card
+1285,4,Fri,Break,9,Juice,Drink,20,8,1,Cash
+1286,4,Mon,Break,7,Fruit Cup,Snack,25,12,1,Cash
+1287,4,Tue,Lunch,8,Sandwich,Snack,35,20,3,Card
+1288,4,Wed,Lunch,10,Mega Meal,Meal,49,55,1,Cash
+1289,4,Thu,Lunch,9,Sandwich,Snack,35,20,1,Card
+1290,4,Fri,Lunch,8,Fried Rice,Meal,45,25,1,Card
+1291,4,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Card
+1292,4,Tue,Lunch,11,Sandwich,Snack,35,20,1,Card
+1293,4,Wed,Lunch,10,Noodle Soup,Meal,40,22,1,Card
+1294,4,Thu,Break,9,Juice,Drink,20,8,1,Card
+1295,4,Fri,Lunch,9,Mega Meal,Meal,49,55,1,Card
+1296,4,Mon,Lunch,8,Mega Meal,Meal,49,55,1,Cash
+1297,4,Tue,Lunch,10,Fried Rice,Meal,45,25,1,Cash
+1298,4,Wed,After school,9,Water,Drink,10,4,1,Cash
+1299,4,Thu,Lunch,9,Noodle Soup,Meal,40,22,1,Cash
+1300,4,Fri,After school,8,Water,Drink,10,4,1,Cash
+1301,4,Mon,Break,10,Cookie,Snack,15,6,1,Card
+1302,4,Tue,Lunch,9,Mega Meal,Meal,49,55,1,Cash
+1303,4,Wed,Break,8,Fruit Cup,Snack,25,12,2,Card
+1304,4,Thu,Lunch,10,Juice,Drink,20,8,1,Card
+1305,4,Fri,After school,9,Water,Drink,10,4,1,Card
+1306,4,Mon,Lunch,7,Water,Drink,10,4,1,Card
+1307,4,Tue,Lunch,9,Fried Rice,Meal,45,25,1,Card
+1308,4,Wed,Break,7,Cookie,Snack,15,6,1,Card
+1309,4,Thu,Break,8,Juice,Drink,20,8,1,Card
+1310,4,Fri,After school,7,Juice,Drink,20,8,3,Cash`;
+const COLS=CSV.trim().split("\n")[0].split(",");
+const ROWS=CSV.trim().split("\n").slice(1).map(l=>{const v=l.split(",");const r={OrderID:+v[0],Week:+v[1],Day:v[2],Time_Slot:v[3],Year_Group:+v[4],Item:v[5],Category:v[6],Price:+v[7],Cost:+v[8],Quantity:+v[9],Payment:v[10]};r.Revenue=r.Price*r.Quantity;r.Profit=(r.Price-r.Cost)*r.Quantity;return r});
+
+/* ---------- XP ---------- */
+const RANKS=[[0,"Rookie"],[200,"Junior Analyst"],[450,"Detective"],[750,"Senior Detective"],[1000,"Chief Inspector"]];
+const totalXP=()=>Object.values(S.xp).reduce((a,b)=>a+b,0);
+function award(id,pts){if(S.xp[id])return false;S.xp[id]=pts;save();renderRank();drawHyp();return true}
+function renderRank(){const x=totalXP();let r=RANKS[0][1];RANKS.forEach(([t,n])=>{if(x>=t)r=n});$("rankName").textContent=r;$("xpVal").textContent=x+" XP"}
+
+/* ---------- code blocks ---------- */
+const KW=/^(def|return|if|else|elif|for|in|import|as|None|True|False|and|or|not|print|is|with|open|try|except|range)$/;
+function hlPy(src){const re=/(#[^\n]*)|("""[\s\S]*?"""|f?"(?:[^"\\\n]|\\.)*"|f?'(?:[^'\\\n]|\\.)*')|(_{4,})|\b(\d+\.?\d*)\b|\b([A-Za-z_]\w*)\b/g;let o="",l=0,m;
+  while((m=re.exec(src))){o+=esc(src.slice(l,m.index));
+    if(m[1])o+='<span class="tk-c">'+esc(m[1])+"</span>";else if(m[2])o+='<span class="tk-s">'+esc(m[2])+"</span>";else if(m[3])o+='<span class="tk-b">'+m[3]+"</span>";else if(m[4])o+='<span class="tk-n">'+m[4]+"</span>";else o+=KW.test(m[5])?'<span class="tk-k">'+m[5]+"</span>":esc(m[5]);l=re.lastIndex}
+  return o+esc(src.slice(l))}
+document.querySelectorAll(".code").forEach(box=>{const code=box.querySelector("code"),raw=code.textContent;code.innerHTML=hlPy(raw);
+  const b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";
+  b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(raw);b.textContent="Copied"}catch(e){const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected, press Ctrl+C"}setTimeout(()=>b.textContent="Copy",1600)});box.appendChild(b)});
+
+/* ---------- dataset table ---------- */
+$("ds-tbl").innerHTML="<thead><tr>"+COLS.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+ROWS.map(r=>"<tr>"+COLS.map(c=>'<td class="'+(typeof r[c]==="number"?"num":"")+'">'+esc(r[c])+"</td>").join("")+"</tr>").join("")+"</tbody>";
+document.querySelector(".dscopy").addEventListener("click",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(CSV.trim()+"\n");b.textContent="Copied"}catch(err){const r=document.createRange();r.selectNodeContents($("ds-tbl"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Table selected"}setTimeout(()=>b.textContent="Copy CSV",1600)});
+
+/* ---------- timer ---------- */
+const STAGES=[["Objective & dataset",5,"objective"],["First look",5,"first"],["Mission 1 · Weeks",15,"m1"],["Mission 2 · Items",15,"m2"],["Mission 3 · Pivot",15,"m3"],["Mission 4 · What if",10,"m4"],["Verdict",5,"verdict"],["Groupby arena",15,"arena"],["Exit ticket",5,"exit"]];
+let stage=0,left=STAGES[0][1]*60,tick=null;const sel=$("stageSel");
+STAGES.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s[0]+" · "+s[1]+"m";sel.appendChild(o)});
+const fmt=t=>(t<0?"-":"")+String(Math.floor(Math.abs(t)/60)).padStart(2,"0")+":"+String(Math.abs(t)%60).padStart(2,"0");
+function drawClock(){$("clock").textContent=fmt(left);$("clock").classList.toggle("done",left<=0);document.querySelectorAll(".runsheet button").forEach(b=>b.classList.toggle("on",+b.dataset.i===stage))}
+function stop(){clearInterval(tick);tick=null;$("tPlay").textContent="Start"}
+function setStage(i){stop();stage=i;sel.value=i;left=STAGES[i][1]*60;drawClock()}
+$("tPlay").addEventListener("click",()=>{if(tick){stop();return}$("tPlay").textContent="Pause";tick=setInterval(()=>{left--;drawClock()},1000)});
+$("tPlus").addEventListener("click",()=>{left+=60;drawClock()});
+$("tReset").addEventListener("click",()=>setStage(stage));
+sel.addEventListener("change",()=>setStage(+sel.value));
+STAGES.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.dataset.i=i;b.innerHTML="<b>"+s[0]+"</b><span>"+s[1]+" min</span><div class=\"bar-fill\" style=\"width:"+Math.round(s[1]/15*100)+"%\"></div>";b.addEventListener("click",()=>{setStage(i);$(s[2]).scrollIntoView()});$("runsheet").appendChild(b)});
+drawClock();
+
+/* ---------- suspects ---------- */
+const HYP=[["fewer","Fewer customers","Students stopped coming"],["day","A bad weekday","One day loses money"],["cost","Rising costs","Suppliers charged more"],["mega","The Mega Meal","New lunch deal in week 3"]];
+function hstat(k){
+  if(k==="fewer"&&S.xp.cp1)return["out","Ruled out: orders rose from 70 to 85 a week"];
+  if(k==="day"&&S.xp.cp1)return["out","Ruled out: every weekday made 771–963 THB"];
+  if(k==="cost"&&S.xp.cp2)return["out","Ruled out: no item's cost changed"];
+  if(k==="mega"&&S.xp.cp3)return["in","Confirmed: sells below cost and takes customers from profitable meals"];
+  if(k==="mega"&&S.xp.cp2)return["lead","Prime suspect: lost 264 THB"];
+  return["open","Untested"]}
+function drawHyp(){$("hyp").innerHTML=HYP.map(([k,t,d])=>{const[c,s]=hstat(k);return'<div class="h '+c+'"><b>'+t+"</b><small>"+d+"</small><span>"+s+"</span></div>"}).join("")}
+
+/* ---------- groupby machine ---------- */
+const GCOLS=["Week","Day","Time_Slot","Year_Group","Item","Category","Payment"],DAYS=["Mon","Tue","Wed","Thu","Fri"];
+GCOLS.forEach(c=>$("gBy").insertAdjacentHTML("beforeend","<option>"+c+"</option>"));
+$("gBy").value="Week";
+function keysOf(col){const k=[...new Set(ROWS.map(r=>r[col]))];if(col==="Day")return DAYS;return typeof k[0]==="number"?k.sort((a,b)=>a-b):k.sort()}
+function aggf(vals,f){if(!vals.length)return 0;if(f==="sum")return vals.reduce((a,b)=>a+b,0);if(f==="count")return vals.length;if(f==="max")return Math.max(...vals);return vals.reduce((a,b)=>a+b,0)/vals.length}
+const show=(v,f)=>f==="mean"?(Math.round(v*100)/100).toFixed(2):String(v);
+const W=720,H=300,M={l:62,r:14,t:18,b:46};
+function gDraw(){
+  const by=$("gBy").value;const tSel=$("gThen"),cur=tSel.value;
+  tSel.innerHTML='<option value="">(nothing)</option>'+GCOLS.filter(c=>c!==by).map(c=>"<option>"+c+"</option>").join("");
+  if([...tSel.options].some(o=>o.value===cur))tSel.value=cur;
+  const then=tSel.value,val=$("gVal").value;let f=$("gAgg").value;
+  let note="";
+  if(val==="OrderID"&&f!=="count"){f="count";$("gAgg").value="count";note="OrderID is an ID number: adding or averaging IDs means nothing, so the calculation is set to count. ";}
+  $("gSort").parentElement.hidden=!!then;
+  const rnd=f==="mean"?".round(2)":"";
+  if(!then){
+    let keys=keysOf(by).map(k=>({k,v:aggf(ROWS.filter(r=>r[by]===k).map(r=>r[val]),f)}));
+    const sorted=$("gSort").checked;if(sorted)keys=keys.slice().sort((a,b)=>a.v-b.v);
+    $("gCode").textContent='df.groupby("'+by+'")["'+val+'"].'+f+"()"+(by==="Day"&&!sorted?'.reindex(["Mon", "Tue", "Wed", "Thu", "Fri"])':"")+(sorted?".sort_values()":"")+rnd;
+    $("gTable").innerHTML="<thead><tr><th>"+by+'</th><th class="num">'+val+" ("+f+")</th></tr></thead><tbody>"+keys.map(o=>"<tr><td>"+esc(o.k)+'</td><td class="num'+(o.v<0?" neg":"")+'">'+show(o.v,f)+"</td></tr>").join("")+"</tbody>";
+    $("gChartWrap").hidden=false;drawBars(keys,by,val,f);
+    if(by==="Week"&&val==="Profit"&&f==="sum")note+="Profit falls in weeks 3–4, even though there were more orders.";
+    else if(by==="Week"&&val==="Revenue"&&f==="sum")note+="Revenue goes up in weeks 3–4. Now switch the column to Profit.";
+    else if(by==="Week"&&f==="count")note+="70, 70, 85, 85: the canteen did get busier.";
+    else if(by==="Item"&&val==="Profit"&&f==="sum")note+="One bar goes below zero.";
+    else if(by==="Item"&&val==="Revenue"&&f==="sum")note+="The Mega Meal takes the 2nd most money. Is it the 2nd most profitable? Switch to Profit.";
+    else if(by==="Day"&&val==="Profit")note+="No weekday stands out.";
+  }else{
+    const rk=keysOf(by),ck=keysOf(then);
+    const cell=(a,b)=>aggf(ROWS.filter(r=>r[by]===a&&r[then]===b).map(r=>r[val]),f);
+    const grid=rk.map(a=>ck.map(b=>cell(a,b)));const mx=Math.max(1,...grid.flat().map(Math.abs));
+    $("gCode").textContent='pd.pivot_table(df, index="'+by+'", columns="'+then+'", values="'+val+'", aggfunc="'+f+'", fill_value=0)'+(by==="Day"?'.reindex(["Mon", "Tue", "Wed", "Thu", "Fri"])':"")+(then==="Day"?'[["Mon", "Tue", "Wed", "Thu", "Fri"]]':"")+rnd;
+    $("gTable").innerHTML="<thead><tr><th>"+by+" ↓ · "+then+' →</th>'+ck.map(c=>'<th class="num">'+esc(c)+"</th>").join("")+"</tr></thead><tbody>"+rk.map((a,i)=>"<tr><td>"+esc(a)+"</td>"+grid[i].map((v,j)=>{const al=Math.abs(v)/mx;const bg=v<0?"color-mix(in srgb,var(--s2) "+Math.round(15+al*55)+"%,transparent)":v>0?"color-mix(in srgb,var(--s1) "+Math.round(al*45)+"%,transparent)":"transparent";return'<td class="num heat" style="background:'+bg+'" title="'+esc(by+" "+a+", "+then+" "+ck[j]+": "+show(v,f))+'">'+show(v,f)+"</td>"}).join("")+"</tr>").join("")+"</tbody>";
+    $("gChartWrap").hidden=true;
+    if(by==="Item"&&then==="Week"&&val==="Profit")note+="Read the Fried Rice and Noodle Soup rows from week 2 to week 3. Orange cells are losses.";
+    else note+="Darker cells are bigger. Orange cells are negative.";
+  }
+  $("gNote").textContent=note;
+}
+function drawBars(keys,by,val,f){
+  const vals=keys.map(o=>o.v),lo=Math.min(0,...vals),hi=Math.max(0,...vals);
+  const span=hi-lo||1,raw=span/5,p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p,st=(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;
+  const y0=Math.floor(lo/st)*st,y1=Math.ceil(hi/st)*st,sy=v=>M.t+(H-M.t-M.b)*(1-(v-y0)/(y1-y0));
+  let s="";for(let v=y0;v<=y1+1e-9;v+=st){const y=sy(v);s+='<line class="grid" x1="'+M.l+'" x2="'+(W-M.r)+'" y1="'+y+'" y2="'+y+'"/><text class="ctick" x="'+(M.l-8)+'" y="'+(y+4)+'" text-anchor="end">'+(+v.toFixed(2))+"</text>"}
+  s+='<line class="axis" x1="'+M.l+'" x2="'+(W-M.r)+'" y1="'+sy(0)+'" y2="'+sy(0)+'"/>';
+  s+='<text class="axl" transform="translate(16 '+(M.t+(H-M.t-M.b)/2)+') rotate(-90)" text-anchor="middle">'+val+" ("+f+")</text>";
+  const bw=(W-M.l-M.r)/keys.length,pad=Math.min(24,bw*0.18),tips=[];
+  keys.forEach((o,i)=>{const x0=M.l+i*bw+pad,w=bw-2*pad,ya=sy(Math.max(o.v,0)),yb=sy(Math.min(o.v,0)),h=Math.max(yb-ya,0.5),r=Math.min(4,w/2,h),neg=o.v<0;
+    const d=neg?"M"+x0+" "+ya+" V"+(yb-r)+" Q"+x0+" "+yb+" "+(x0+r)+" "+yb+" H"+(x0+w-r)+" Q"+(x0+w)+" "+yb+" "+(x0+w)+" "+(yb-r)+" V"+ya+" Z"
+      :"M"+x0+" "+yb+" V"+(ya+r)+" Q"+x0+" "+ya+" "+(x0+r)+" "+ya+" H"+(x0+w-r)+" Q"+(x0+w)+" "+ya+" "+(x0+w)+" "+(ya+r)+" V"+yb+" Z";
+    s+='<path class="barm '+(neg?"s2":"s1")+'" d="'+d+'"/>';
+    s+='<text class="val" x="'+(x0+w/2)+'" y="'+(neg?yb+14:ya-6)+'" text-anchor="middle">'+show(o.v,f)+"</text>";
+    s+='<text class="ctick" x="'+(x0+w/2)+'" y="'+(H-M.b+18)+'" text-anchor="middle">'+esc(o.k)+"</text>";
+    s+='<rect class="hit" data-t="'+i+'" x="'+x0+'" y="'+Math.min(ya,yb)+'" width="'+w+'" height="'+Math.max(h,10)+'"/>';
+    tips.push({cx:x0+w/2,cy:ya,t:by+" "+o.k+": "+show(o.v,f)})});
+  s+='<text class="axl" x="'+(M.l+(W-M.l-M.r)/2)+'" y="'+(H-6)+'" text-anchor="middle">'+by+"</text>";
+  $("gSvg").innerHTML=s;$("gSvg").setAttribute("aria-label","Bar chart of "+val+" "+f+" by "+by);
+  $("gSvg").querySelectorAll(".hit").forEach(h=>{const t=tips[+h.dataset.t];const showTip=()=>{const tip=$("gTip"),box=$("gSvg").getBoundingClientRect(),k=box.width/W;tip.textContent=t.t;tip.hidden=false;tip.style.left=Math.min(t.cx*k+10,box.width-tip.offsetWidth-4)+"px";tip.style.top=Math.max(t.cy*k-34,0)+"px"};
+    h.addEventListener("mouseenter",showTip);h.addEventListener("click",showTip);h.addEventListener("mouseleave",()=>$("gTip").hidden=true)});
+}
+["gBy","gThen","gVal","gAgg","gSort"].forEach(id=>$(id).addEventListener("change",gDraw));
+gDraw();
+
+/* ---------- typed ---------- */
+function typed(box,id,ans,pts,ok,extra){const inp=box.querySelector("input"),fb=box.querySelector(".fb");
+  const check=()=>{const v=inp.value.trim().toLowerCase().replace(/\s+/g," ").replace(/^week /,"").replace(/,/g,"").replace(/ ?(thb|baht|%)$/,"");if(!v){fb.className="fb no";fb.textContent="Type an answer first.";return}
+    const good=typeof ans==="number"?Math.abs(parseFloat(v)-ans)<0.011:ans.includes(v);
+    const p=S.hint[id]?Math.ceil(pts/2):pts;
+    if(good){fb.className="fb ok";fb.textContent=ok;box.classList.add("solved");award(id,p)}else{fb.className="fb no";fb.textContent=(extra&&extra(v))||"Not yet. Rerun your code and read the output carefully."}};
+  box.querySelector("button").addEventListener("click",check);inp.addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+  if(S.xp[id]){box.classList.add("solved");inp.value=typeof ans==="number"?ans:ans[0];fb.className="fb ok";fb.textContent="Solved."}}
+typed($("cp1"),"cp1",3,60,"Correct: week 3 made 865 THB, even though it had the most orders so far.",v=>v==="4"?"Week 4 made 936. Look again at the Profit column, not Revenue.":v==="2"?"Week 2 has the lowest revenue, but not the lowest profit.":null);
+typed($("cp2"),"cp2",-264,60,"Correct: −264 THB. It's the only item that loses money.",v=>v==="264"?"Check the sign: is it a profit or a loss?":v==="2156"?"2156 is its revenue. The question asks for profit.":null);
+typed($("cp3"),"cp3",326,60,"Correct: 100 + 100 + 36 + 90 = 326 THB, down from 908 in weeks 1–2.",v=>v==="908"?"908 is weeks 1–2. Add the week 3 and week 4 cells.":null);
+typed($("cp4"),"cp4",2505,60,"Correct: 1233 + 1272 = 2505 THB, up from 1801.",v=>v==="1801"?"1801 is the old profit. Add the New_Profit column for weeks 3 and 4.":null);
+document.querySelectorAll(".hint-gate").forEach(d=>d.addEventListener("toggle",()=>{const cp=d.parentElement.querySelector(".checkpoint");if(d.open&&cp&&!S.xp[cp.id]){S.hint[cp.id]=1;save()}}));
+
+/* ---------- MC ---------- */
+function mcCard(q,pts){const d=document.createElement("div");d.className="q";d.id=q.id;
+  d.innerHTML='<div class="prompt">'+q.prompt+"</div>"+(q.code?'<div class="code"><pre><code>'+hlPy(q.code)+"</code></pre></div>":"")+'<div class="opts">'+q.opts.map((o,i)=>'<label><input type="radio" name="'+q.id+'" value="'+i+'"><span>'+o+"</span></label>").join("")+'</div><div class="row" style="margin-bottom:0"><button class="btn ghost" type="button">Lock in · '+pts+' XP</button><span class="fb" aria-live="polite"></span></div>';
+  const fb=d.querySelector(".fb");
+  d.querySelector("button").addEventListener("click",()=>{const c=d.querySelector("input:checked");if(!c){fb.className="fb no";fb.textContent="Choose an answer first.";return}
+    if(+c.value===q.a){fb.className="fb ok";fb.innerHTML="Correct. "+q.why;d.classList.add("solved");award(q.id,pts)}else{fb.className="fb no";fb.innerHTML="Not this one. "+(q.miss||"Try again.")}});
+  if(S.xp[q.id]){d.classList.add("solved");d.querySelector('input[value="'+q.a+'"]').checked=true;fb.className="fb ok";fb.innerHTML="Solved. "+q.why}
+  return d}
+const code=s=>"<code>"+esc(s)+"</code>";
+[{id:"m2a",prompt:"The Mega Meal took 2,156 THB, the 2nd most revenue of any item. Why is its profit negative?",opts:["Too few were sold","It costs 55 THB to make and sells for 49, so every one sold loses 6 THB","Card payments cost extra","It was only sold at lunch"],a:1,why:"Revenue counts money in. Profit subtracts what the food cost. Selling more of a loss-maker makes the loss bigger."},
+ {id:"m2b",prompt:"Sandwiches took more revenue (2,205) than Juice (1,920), but Juice made more profit (1,152 vs 945). Why?",opts:["Juice is a drink","Juice keeps more of each sale as profit (12 of 20 THB vs 15 of 35 THB) and 96 were sold","Sandwiches cost nothing","It's a mistake in the data"],a:1,why:"Profit depends on the gap between price and cost, times how many sold."}].forEach(q=>$("q-m2").appendChild(mcCard(q,20)));
+
+/* ---------- verdict ---------- */
+const WHY=["Fewer students came","Suppliers put their costs up","The Mega Meal sells below cost and took customers from profitable meals","Wednesdays lose money"],WHAT=["Stop selling all lunch meals","Raise the Mega Meal above its 55 THB cost (for example 65 THB) or remove it","Open only on Thursdays","Sell even more Mega Meals to make up the loss"];
+$("vWho").innerHTML=WHY.map((w,i)=>'<label><input type="radio" name="vWho" value="'+i+'"><span>'+w+"</span></label>").join("");
+$("vWhat").innerHTML=WHAT.map((w,i)=>'<label><input type="radio" name="vWhat" value="'+i+'"><span>'+w+"</span></label>").join("");
+function showClosed(){$("closed").hidden=false;$("vFb").className="fb ok";$("vFb").textContent="Case closed!"}
+$("vBtn").addEventListener("click",()=>{const w=document.querySelector('input[name="vWho"]:checked'),y=document.querySelector('input[name="vWhat"]:checked'),fb=$("vFb");
+  if(!w||!y){fb.className="fb no";fb.textContent="Choose a reason and an action.";return}
+  if(+w.value!==2){fb.className="fb no";fb.textContent=["Orders went up from 70 to 85 a week. Check Worksheet 1.","Every item's cost has only one value (nunique = 1). Check Worksheet 2.","","Every weekday made between 771 and 963 THB. Check Worksheet 1 step 4."][+w.value];return}
+  if(+y.value!==1){fb.className="fb no";fb.textContent=+y.value===3?"Each extra Mega Meal loses another 6 THB. Selling more makes the loss bigger.":"Right reason, wrong fix. Fix the item that loses money.";return}
+  award("verdict",100);showClosed()});
+if(S.xp.verdict){showClosed();document.querySelector('input[name="vWho"][value="2"]').checked=true;document.querySelector('input[name="vWhat"][value="1"]').checked=true}
+
+/* ---------- arena ---------- */
+[{id:"r1a",prompt:"\"How many orders were there of each item?\"",opts:[code('df["Item"].value_counts()'),code('df["Item"].mean()'),code('pd.pivot_table(df, index="Week")'),code('df.sort_values("Item")')],a:0,why:"value_counts() counts how often each value appears."},
+ {id:"r1b",prompt:"\"What was the total profit in each week?\"",opts:[code('df["Profit"].sum()'),code('df.groupby("Week")["Profit"].sum()'),code('df.groupby("Profit")["Week"].sum()'),code('df["Week"].value_counts()')],a:1,why:"Group by the thing you want one answer <em>per</em> (Week), then sum the column you're measuring (Profit). Option A gives one total for everything."},
+ {id:"r1c",prompt:"\"Show the profit of every item in every week, as a grid.\"",opts:[code('df.groupby("Item")["Profit"].sum()'),code('pd.pivot_table(df, index="Item", columns="Week", values="Profit", aggfunc="sum")'),code('df["Item"].value_counts()'),code('df.groupby("Week").agg(Profit=("Profit", "sum"))')],a:1,why:"Two grouping columns, one down and one across: a pivot table."},
+ {id:"r1d",prompt:"\"One table with orders, revenue and profit for each item.\"",opts:[code('df.groupby("Item")["Profit"].sum()'),code('df.groupby("Item").agg(Orders=("OrderID", "count"), Revenue=("Revenue", "sum"), Profit=("Profit", "sum"))'),code('df["Item"].value_counts()'),code('df.agg("sum")')],a:1,why:".agg() with named columns gives several statistics per group at once."},
+ {id:"r1e",prompt:"\"What's the average amount spent per order by each year group?\"",opts:[code('df.groupby("Year_Group")["Revenue"].sum()'),code('df.groupby("Year_Group")["Revenue"].mean()'),code('df.groupby("Revenue")["Year_Group"].mean()'),code('df["Year_Group"].value_counts()')],a:1,why:"\"Average\" means mean. sum would give the total, not the average."}].forEach(q=>$("r1").appendChild(mcCard(q,20)));
+[{id:"r2a",prompt:"Predict the output.",code:'df.groupby("Item")["Profit"].sum().sort_values().index[0]',opts:["'Juice'","'Mega Meal'","-264","'Cookie'"],a:1,why:"sort_values() puts the smallest first, and .index[0] gives its label, not its value."},
+ {id:"r2b",prompt:"This gives <code>KeyError: 'Profit'</code>. Why?",code:'df = pd.read_csv("canteen.csv")\nprint(df.groupby("Week")["Profit"].sum())',opts:["groupby can't sum","The CSV has no Profit column. You must create it first with (Price − Cost) × Quantity","Week should be in quotes","Profit is spelled wrong in the CSV"],a:1,why:"Revenue and Profit are calculated columns. Re-run that cell after every read_csv."},
+ {id:"r2c",prompt:"The Orders column shows numbers like 72,485. What's wrong?",code:'df.groupby("Week").agg(Orders=("OrderID", "sum"))',opts:["Nothing","It adds up the ID numbers. Use \"count\" to count orders","OrderID should be Quantity","agg needs a list"],a:1,why:"Adding ID numbers gives nonsense. count gives how many rows each group has."},
+ {id:"r2d",prompt:"Without <code>fill_value=0</code>, the Mega Meal row shows <code>NaN</code> in weeks 1 and 2. What does NaN mean here?",code:'pd.pivot_table(df, index="Item", columns="Week", values="Profit", aggfunc="sum")',opts:["The data is broken","It lost money","There were no Mega Meal orders in those weeks to add up","pandas crashed"],a:2,why:"It wasn't on sale yet. fill_value=0 shows 0 instead of NaN."}].forEach(q=>$("r2").appendChild(mcCard(q,30)));
+const TIER={b:["BRONZE","t-b"],s:["SILVER","t-s"],g:["GOLD","t-g"]};
+const AR=[{id:"f1",t:"b",pts:30,q:"Total revenue over all 4 weeks (THB)?",a:11246,hint:'df["Revenue"].sum()'},
+ {id:"f2",t:"b",pts:30,q:"How many orders were made at Lunch?",a:174,hint:'df["Time_Slot"].value_counts()'},
+ {id:"f3",t:"b",pts:30,q:"How many units of Juice were sold?",a:96,hint:'df.loc[df["Item"] == "Juice", "Quantity"].sum()'},
+ {id:"f4",t:"s",pts:50,q:"Which year group spent the most (total revenue)?",a:11,hint:'df.groupby("Year_Group")["Revenue"].sum()'},
+ {id:"f5",t:"s",pts:50,q:"Which category made the most profit?",a:["snack","snacks"],hint:'df.groupby("Category")["Profit"].sum()'},
+ {id:"f6",t:"s",pts:50,q:"Average revenue per order (THB, 2 decimal places)?",a:36.28,hint:'round(df["Revenue"].mean(), 2)'},
+ {id:"f7",t:"g",pts:80,q:"Profit margin % in week 3 (1 decimal place)?",a:28.4,hint:"weekly[\"Margin_%\"] from Worksheet 1"},
+ {id:"f8",t:"g",pts:80,q:"The lowest Mega Meal price that doesn't lose money (THB)?",a:55,hint:'df.loc[df["Item"] == "Mega Meal", "Cost"].iloc[0]'},
+ {id:"f9",t:"g",pts:80,q:"Total New_Profit over all 4 weeks at 65 THB?",a:5042,hint:'df["New_Profit"].sum()'}];
+AR.forEach(c=>{const d=document.createElement("div");d.className="q";d.id=c.id;
+  d.innerHTML='<span class="tier '+TIER[c.t][1]+'">'+TIER[c.t][0]+' · <span class="ptsl"></span> XP</span><div class="prompt">'+c.q+'</div><div class="answer-in"><label for="in-'+c.id+'" style="position:absolute;left:-9999px">Answer</label><input id="in-'+c.id+'" autocomplete="off" placeholder="Answer"><button class="btn ghost" type="button">Check</button></div><div class="fb" aria-live="polite"></div><details style="margin:8px 0 0;border:0;background:none"><summary style="padding:4px 0;font-size:.88rem">Hint (halves XP)</summary><div class="hintline"><code>'+esc(c.hint)+"</code></div></details>";
+  $("r3").appendChild(d);const pl=d.querySelector(".ptsl");const upd=()=>pl.textContent=S.hint[c.id]?Math.ceil(c.pts/2):c.pts;upd();
+  d.querySelector("details").addEventListener("toggle",e=>{if(e.target.open&&!S.xp[c.id]){S.hint[c.id]=1;save();upd()}});
+  typed(d,c.id,c.a,c.pts,"Correct!",c.id==="f5"?(v=>v==="drink"||v==="drinks"?"Drinks made 1,518. Check Snack again.":v==="meal"||v==="meals"?"Meals made only 970, because the Mega Meal pulls them down.":null):c.id==="f8"?(v=>v==="49"?"At 49 it loses 6 THB each. What does one cost to make?":null):null)});
+
+/* ---------- exit ---------- */
+const QZ=[
+ {id:"x1",prompt:'What does <code>df.groupby("Week")["Profit"].sum()</code> give?',opts:["One total profit for the whole month","One total profit for each week","The profit of the first order"],a:1,why:"One answer per group."},
+ {id:"x2",prompt:"What's the difference between revenue and profit?",opts:["They're the same","Profit is revenue minus what the food cost","Revenue is always smaller"],a:1,why:"Revenue = Price × Quantity; Profit = (Price − Cost) × Quantity."},
+ {id:"x3",prompt:"When is <code>pd.pivot_table()</code> better than a plain groupby?",opts:["When you want to summarise by two columns at once, as a grid","When the data is small","Never"],a:0,why:"index = rows, columns = columns."},
+ {id:"x4",prompt:'In <code>.agg(Orders=("OrderID", "count"))</code>, what is <code>Orders</code>?',opts:["A column in the CSV","The name of the new column in the summary","A pandas function"],a:1,why:"New_Name=(\"column\", \"calculation\")."},
+ {id:"x5",prompt:"How can revenue go up while profit goes down?",opts:["It can't","By selling more of something priced below its cost","Only if prices go up"],a:1,why:"That's exactly what the Mega Meal did."}];
+const quiz=$("quiz");
+QZ.forEach((q,i)=>{const d=document.createElement("div");d.className="q";d.innerHTML='<div class="prompt">'+(i+1)+". "+q.prompt+'</div><div class="opts">'+q.opts.map((o,j)=>'<label><input type="radio" name="'+q.id+'" value="'+j+'"><span>'+o+"</span></label>").join("")+'</div><div class="fb"></div>';quiz.appendChild(d)});
+quiz.addEventListener("submit",e=>{e.preventDefault();let sc=0;QZ.forEach((q,i)=>{const c=quiz.querySelector('input[name="'+q.id+'"]:checked'),fb=quiz.children[i].querySelector(".fb");
+  if(!c){fb.className="fb no";fb.textContent="Not answered.";return}
+  if(+c.value===q.a){sc++;fb.className="fb ok";fb.innerHTML="✓ "+q.why;award(q.id,10)}else{fb.className="fb no";fb.innerHTML="✗ "+q.why}});
+  $("quizScore").textContent=sc+"/5 correct"+(sc===5?". Debrief complete!":"")});
+$("quizReset").addEventListener("click",()=>{quiz.reset();quiz.querySelectorAll(".fb").forEach(f=>{f.textContent="";f.className="fb"});$("quizScore").textContent=""});
+
+let armed=false;
+$("resetAll").addEventListener("click",()=>{if(!armed){armed=true;$("resetMsg").textContent="Click again to wipe your XP and answers on this device.";setTimeout(()=>{armed=false;$("resetMsg").textContent=""},3000);return}S={xp:{},hint:{}};save();location.reload()});
+
+renderRank();drawHyp();
+})();
+</script>
+
+</body>
+</html>
